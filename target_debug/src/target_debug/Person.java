@@ -19,6 +19,7 @@ public class Person {
 	private final Map<Object, Object> nullMap = new HashMap<Object, Object>();
 	private final List<Object> nullList = new ArrayList<Object>();
 	private final Set<Object> nullSet = new HashSet<Object>();
+	private Object nullField = null;
 	
 	public Person(String name, String surname) {
 		super();
