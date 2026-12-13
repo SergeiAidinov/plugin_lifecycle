@@ -23,10 +23,10 @@ import com.sun.jdi.ObjectReference;
 import com.sun.jdi.Value;
 import com.sun.jdi.event.BreakpointEvent;
 
-public class TargetAplicantionElementsLoader {
+public class TargetApplicationElementsLoader {
 	private final int CURRENT_LEVEL_RECURSION;
 
-	public TargetAplicantionElementsLoader(int additionalDepthOfRecursion) {
+	public TargetApplicationElementsLoader(int additionalDepthOfRecursion) {
 		CURRENT_LEVEL_RECURSION = TargetApplicationRepresentation.DEAFAULT_LEVEL_RECURSION + additionalDepthOfRecursion;
 	}
 

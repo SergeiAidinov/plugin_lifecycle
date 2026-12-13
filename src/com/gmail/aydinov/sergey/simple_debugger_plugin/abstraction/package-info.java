@@ -1,33 +1,39 @@
 /**
- * Provides the core components responsible for coordinating the debugging
- * workflow, handling debugger events, managing debugger state, and
- * interacting with the Eclipse debugging environment.
+ * Provides abstractions for representing elements of the target application,
+ * accessing the target virtual machine, and managing breakpoints.
  * <p>
  * The package contains the following components:
  * </p>
  * <ul>
- *   <li>{@link SimpleDebuggerWorkFlow} coordinates the debugging lifecycle,
- *       launches the target JVM, processes JDI events, and initiates
- *       Debug Sessions when breakpoints are reached.</li>
- *   <li>{@link DebugSessionImpl} manages a Debug Session, handles user
- *       interactions, and coordinates runtime state examination.</li>
- *   <li>{@link DebuggerContext} maintains the current debugger state,
- *       provides thread-safe status access, and generates Inspection
- *       Seance identifiers.</li>
- *   <li>{@link BreakePointListener} listens for Eclipse breakpoint events,
- *       enables newly added breakpoints, forwards breakpoint additions
- *       and removals to the registered subscriber, and logs these events.</li>
- *   <li>{@link CurrentLineHighlighterImpl} highlights the source code
- *       location corresponding to the current execution point in the
- *       Eclipse editor.</li>
- *   <li>{@link ConsoleWriter} reads process output streams and forwards
- *       their contents to the plugin's console.</li>
+ *   <li>{@link AbstractElementRepresentation} defines the common structure
+ *       for representing elements of the target application, including
+ *       their identifiers, parent relationships, and hierarchy levels.</li>
+ *   <li>{@link UniversalElementRepresentation} provides a unified
+ *       representation of different application elements, such as classes,
+ *       interfaces, fields, methods, method parameters, local variables,
+ *       and collection elements. It also stores information about element
+ *       values, types, and object references.</li>
+ *   <li>{@link ElementReference} represents a reference to an existing
+ *       element representation, allowing relationships between elements
+ *       to be maintained without duplicating their representations.</li>
+ *   <li>{@link TargetVirtualMachineRepresentation} provides access to
+ *       the target virtual machine through the Java Debug Interface (JDI),
+ *       together with its connection parameters.</li>
+ *   <li>{@link TargetApplicationBreakpointRepresentation} manages
+ *       breakpoints in the target application, synchronizing Eclipse
+ *       breakpoints with JDI breakpoint requests and handling breakpoints
+ *       in classes that have not yet been loaded.</li>
+ *   <li>{@link BreakpointSubscriber} defines the interface for receiving
+ *       breakpoint addition, removal, and change notifications.</li>
+ *   <li>{@link BreakpointWrapper} associates an Eclipse breakpoint with
+ *       its corresponding JDI breakpoint request and source location
+ *       information.</li>
  * </ul>
  * <p>
- * Together, these components provide the infrastructure required to
- * launch and monitor the target application, respond to breakpoints,
- * coordinate debugging activities, and present relevant information
- * to the user.
+ * Together, these components provide the abstraction layer between the
+ * debugger and the target application, representing application elements,
+ * exposing the target virtual machine, and maintaining breakpoint
+ * synchronization between Eclipse and JDI.
  * </p>
  *
  * @author Sergei Aidinov

@@ -46,7 +46,7 @@ public class TargetApplicationRepresentation {
 	private final Map<AbstractElementRepresentation.Tag, UniversalElementRepresentation> topLevelElements = new ConcurrentHashMap<>();
 	private final Map<AbstractElementRepresentation.Tag, AbstractElementRepresentation> subordinates = new ConcurrentHashMap<>();
 	private final DebugConfiguration debugConfiguration;
-	private final TargetAplicantionElementsLoader elementsLoader = new TargetAplicantionElementsLoader(0);
+	private final TargetApplicationElementsLoader elementsLoader = new TargetApplicationElementsLoader(0);
 	private static TargetApplicationRepresentation INSTANCE;
 
 	private TargetApplicationRepresentation(IBreakpointManager iBreakpointManager,
