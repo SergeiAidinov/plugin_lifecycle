@@ -34,16 +34,48 @@ import com.sun.jdi.ReferenceType;
 import com.sun.jdi.ThreadReference;
 import com.sun.jdi.Value;
 
+/**
+ * Provides paginated access to the elements of an {@link Iterable} object in
+ * the target application.
+ * <p>
+ * Elements are retrieved by iterating over the target object through JDI and
+ * stored as they are loaded. This allows subsequent page requests to reuse
+ * elements already retrieved.
+ * </p>
+ * <p>
+ * Loading is performed asynchronously, and the current page request can be
+ * terminated.
+ * </p>
+ *
+ * @since 2.0
+ */
 public class IterableDataProvider implements TerminableDataProvider {
 	private final UniversalElementRepresentation iterableRepresentation;
 	private final InspectionHandlerContext inspectionHandlerContext;
+	/**
+	 * Stores retrieved iterable elements by their zero-based indices. Optional
+	 * values allow null elements to be preserved.
+	 */
 	private final NavigableMap<Integer, Optional<Value>> elements = new ConcurrentSkipListMap<>();
 	private final DebugEventCollector debugEventCollector = SimpleDebuggerEventCollector.instance();
+	/**
+	 * Maintains the index assigned to the next retrieved element.
+	 */
 	private final AtomicInteger order = new AtomicInteger(0);
+	/**
+	 * Indicates whether the iterable has been completely traversed.
+	 */
 	private final AtomicBoolean allElementsLoaded = new AtomicBoolean(false);
+	/**
+	 * Prevents concurrent execution of multiple background iteration tasks.
+	 */
 	private final AtomicBoolean readingInProgress = new AtomicBoolean(false);
+	/**
+	 * Indicates whether the current page request is active. Setting this flag to
+	 * false stops background element retrieval.
+	 */
 	private final AtomicBoolean currentRequestActive = new AtomicBoolean(true);
-	private ThreadReference thread;
+	private ThreadReference threadReference;
 	private ObjectReference iterator;
 	private Method hasNextMethod;
 	private Method nextMethod;
@@ -66,6 +98,16 @@ public class IterableDataProvider implements TerminableDataProvider {
 		this.inspectionHandlerContext = inspectionHandlerContext;
 	}
 
+	/**
+	 * Handles a request for a page of iterable elements.
+	 * <p>
+	 * If the requested page has not yet been loaded, element retrieval is started
+	 * or resumed as necessary.
+	 * </p>
+	 *
+	 * @param pageNumber the zero-based page number; {@code null} requests the first
+	 *                   page
+	 */
 	@Override
 	public void handlePageRequest(Integer pageNumber) {
 		this.pageNumber = (pageNumber == null) ? 0 : pageNumber;
@@ -95,6 +137,16 @@ public class IterableDataProvider implements TerminableDataProvider {
 				new DebugEvent<>(SimpleDebuggerEventTypes.SimpleDebuggerEventType.CLOSE_LOADING_POPUP, null));
 	}
 
+	/**
+	 * Creates a page DTO containing the elements retrieved for the requested page.
+	 * <p>
+	 * If no elements are available for the requested page, an empty page containing
+	 * only the page header is returned.
+	 * </p>
+	 *
+	 * @param selectedItems the retrieved elements
+	 * @return the DTO representing the requested page
+	 */
 	private ArrayPageDTO createPage(NavigableMap<Integer, Optional<Value>> selectedItems) {
 		Map<Integer, UniversalElementRepresentation> entries = new LinkedHashMap<>();
 		for (Entry<Integer, Optional<Value>> entry : selectedItems.entrySet()) {
@@ -131,6 +183,20 @@ public class IterableDataProvider implements TerminableDataProvider {
 		return page;
 	}
 
+	/**
+	 * Iterates over the target {@link Iterable} object and retrieves its elements
+	 * through JDI.
+	 * <p>
+	 * Each retrieved element is stored using its zero-based index, which is
+	 * incremented as elements are retrieved. Null elements are also preserved.
+	 * </p>
+	 * <p>
+	 * Iteration continues while the current page request is active and stops when
+	 * all elements have been retrieved or the request is terminated. Once the
+	 * iterable has been completely traversed, the provider updates the total
+	 * number of elements and pages.
+	 * </p>
+	 */
 	private void iterateThroughIterable() {
 		if (allElementsLoaded.get()) {
 			readingInProgress.set(false);
@@ -142,7 +208,7 @@ public class IterableDataProvider implements TerminableDataProvider {
 					Value hasNextVal;
 					DataProvider.jdiAccessLock.lock();
 					try {
-						hasNextVal = iterator.invokeMethod(thread, hasNextMethod, Collections.emptyList(),
+						hasNextVal = iterator.invokeMethod(threadReference, hasNextMethod, Collections.emptyList(),
 								ObjectReference.INVOKE_SINGLE_THREADED);
 						if (!(hasNextVal instanceof BooleanValue bv)) {
 							break;
@@ -151,7 +217,7 @@ public class IterableDataProvider implements TerminableDataProvider {
 							allElementsLoaded.set(true);
 							break;
 						}
-						Value next = iterator.invokeMethod(thread, nextMethod, Collections.emptyList(),
+						Value next = iterator.invokeMethod(threadReference, nextMethod, Collections.emptyList(),
 								ObjectReference.INVOKE_SINGLE_THREADED);
 						if (next instanceof ObjectReference ref) {
 							inspectionHandlerContext.getInspectionSeanceCache().getLoadedPieces().put(ref.uniqueID(),
@@ -177,6 +243,15 @@ public class IterableDataProvider implements TerminableDataProvider {
 		}).start();
 	}
 
+	/**
+	 * Initializes JDI access to the target {@link Iterable} object.
+	 * <p>
+	 * Obtains the iterator and resolves the {@code hasNext()} and {@code next()}
+	 * methods required for element retrieval.
+	 * </p>
+	 *
+	 * @return {@code true} if initialization succeeds; {@code false} otherwise
+	 */
 	private boolean initiate() {
 		ReferenceType refType = iterableRepresentation.getObjectReference().referenceType();
 		if (!(refType instanceof ClassType classType)) {
@@ -186,14 +261,14 @@ public class IterableDataProvider implements TerminableDataProvider {
 		if (!isIterable) {
 			return false;
 		}
-		thread = inspectionHandlerContext.getBreakpointEvent().thread();
+		threadReference = inspectionHandlerContext.getBreakpointEvent().thread();
 		Method iteratorMethod = classType.concreteMethodByName("iterator", "()Ljava/util/Iterator;");
 		if (iteratorMethod == null) {
 			return false;
 		}
 		Value iteratorValue;
 		try {
-			iteratorValue = iterableRepresentation.getObjectReference().invokeMethod(thread, iteratorMethod,
+			iteratorValue = iterableRepresentation.getObjectReference().invokeMethod(threadReference, iteratorMethod,
 					Collections.emptyList(), ObjectReference.INVOKE_SINGLE_THREADED);
 		} catch (Exception e) {
 			return false;
@@ -208,6 +283,10 @@ public class IterableDataProvider implements TerminableDataProvider {
 		return hasNextMethod != null && nextMethod != null;
 	}
 
+	/**
+	 * Waits until the requested page has been loaded, all iterable elements have
+	 * been retrieved, or the current request has been terminated.
+	 */
 	private NavigableMap<Integer, Optional<Value>> waitForPageLoading() {
 		if (pageNumber == null) {
 			pageNumber = 0;
@@ -234,6 +313,12 @@ public class IterableDataProvider implements TerminableDataProvider {
 		return Collections.emptyNavigableMap();
 	}
 
+	/**
+	 * Terminates the currently active page request.
+	 * <p>
+	 * Elements already retrieved remain available for subsequent requests.
+	 * </p>
+	 */
 	@Override
 	public void terminateCurrentRequest() {
 		currentRequestActive.set(false);

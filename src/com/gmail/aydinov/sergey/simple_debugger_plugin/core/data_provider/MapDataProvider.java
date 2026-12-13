@@ -44,6 +44,24 @@ import com.sun.jdi.ReferenceType;
 import com.sun.jdi.ThreadReference;
 import com.sun.jdi.Value;
 
+/**
+ * Provides paginated access to the entries of a {@link java.util.Map} object in
+ * the target application.
+ * <p>
+ * Map entries are retrieved through JDI by iterating over the map's key set and
+ * obtaining the corresponding values. Retrieved entries are stored as they are
+ * loaded, allowing subsequent page requests to reuse them.
+ * </p>
+ * <p>
+ * Loading is performed asynchronously, and the current page request can be
+ * terminated without discarding entries already retrieved.
+ * </p>
+ *
+ * @author Sergei Aidinov
+ * @author <a href="https://am.linkedin.com/in/sergei-aidinov">LinkedIn</a>
+ * @see <a href="mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
+ * @since 2.0
+ */
 public final class MapDataProvider implements TerminableDataProvider {
 	private final UniversalElementRepresentation mapRepresentation;
 	private final InspectionHandlerContext inspectionHandlerContext;
@@ -76,6 +94,16 @@ public final class MapDataProvider implements TerminableDataProvider {
 		NOT_STARTED, IN_PROGRESS, SUCCESS, FAILED
 	}
 
+	/**
+	 * Handles a request for a page of map entries.
+	 * <p>
+	 * If the requested page has not yet been loaded, entry retrieval is started or
+	 * resumed as necessary.
+	 * </p>
+	 *
+	 * @param pageNumber the zero-based page number; {@code null} requests the first
+	 *                   page
+	 */
 	@Override
 	public void handlePageRequest(Integer pageNumber) {
 		if (Objects.isNull(pageNumber))
@@ -116,6 +144,20 @@ public final class MapDataProvider implements TerminableDataProvider {
 				new DebugEvent<>(SimpleDebuggerEventTypes.SimpleDebuggerEventType.CLOSE_LOADING_POPUP, null));
 	}
 
+	/**
+	 * Iterates over the key set of the target map and retrieves the corresponding
+	 * values through JDI.
+	 * <p>
+	 * Each key-value pair is stored in {@code mapElements} using a zero-based
+	 * index. Object references encountered as keys or values are registered in the
+	 * Inspection Seance cache.
+	 * </p>
+	 * <p>
+	 * Iteration runs in a background thread while the current page request is
+	 * active. When all map entries have been retrieved, the provider updates the
+	 * total number of entries and pages.
+	 * </p>
+	 */
 	private void iterateThroughMap() {
 		if (allElementsLoaded.get())
 			return;
@@ -162,6 +204,42 @@ public final class MapDataProvider implements TerminableDataProvider {
 		}).start();
 	}
 
+	/**
+	 * Initializes the JDI references and methods required to iterate over the
+	 * target map.
+	 * <p>
+	 * First, obtains the reference type of the target object and verifies that it
+	 * is a {@link ClassType}. The method then checks whether the class implements
+	 * {@link java.util.Map} by examining its directly implemented and inherited
+	 * interfaces returned by {@link ClassType#allInterfaces()}.
+	 * </p>
+	 * <p>
+	 * Next, resolves the concrete implementation of
+	 * {@link java.util.Map#get(Object)} and stores it for retrieving values
+	 * corresponding to map keys. It also obtains the thread associated with the
+	 * breakpoint event, which is used for subsequent JDI method invocations.
+	 * </p>
+	 * <p>
+	 * The method then resolves and invokes {@link java.util.Map#keySet()} on the
+	 * target object to obtain its key set. From the returned object, it resolves
+	 * and invokes {@link java.util.Set#iterator()} to obtain an iterator over the
+	 * map keys.
+	 * </p>
+	 * <p>
+	 * Finally, obtains the iterator's reference type and resolves its
+	 * {@code hasNext()} and {@code next()} methods. These methods are stored for
+	 * use during map traversal.
+	 * </p>
+	 * <p>
+	 * All target application methods are invoked using
+	 * {@link ObjectReference#INVOKE_SINGLE_THREADED}. If a required reference,
+	 * method, or expected object type cannot be obtained, initialization fails and
+	 * the method returns {@code false}.
+	 * </p>
+	 *
+	 * @return {@code true} if all required JDI references and methods have been
+	 *         successfully initialized; {@code false} otherwise
+	 */
 	private boolean initiate() {
 		ReferenceType refType = mapRepresentation.getObjectReference().referenceType();
 		if (!(refType instanceof ClassType classType))
@@ -212,6 +290,23 @@ public final class MapDataProvider implements TerminableDataProvider {
 		return true;
 	}
 
+	/**
+	 * Creates a page DTO representing the requested portion of a map.
+	 * <p>
+	 * Converts the retrieved key-value pairs into map entry DTOs. For object
+	 * references used as keys or values, their subordinate elements are also
+	 * retrieved and included in the corresponding entry representations.
+	 * </p>
+	 * <p>
+	 * The resulting page contains the map representation, page metadata, and the
+	 * converted map entries.
+	 * </p>
+	 *
+	 * @param mapRepresentation the representation of the map being inspected
+	 * @param selectedItems     the retrieved map entries indexed by their iteration
+	 *                          order
+	 * @return the DTO representing the requested map page
+	 */
 	private MapPageDTO<InnerElementRepresentationDTO, InnerElementRepresentationDTO> createPageOfMap(
 			UniversalElementRepresentation mapRepresentation,
 			NavigableMap<Integer, Entry<Value, Value>> selectedItems) {
@@ -268,6 +363,46 @@ public final class MapDataProvider implements TerminableDataProvider {
 		return page;
 	}
 
+	/**
+	 * Waits for the requested page of map entries to become available.
+	 * <p>
+	 * If {@code pageNumber} is {@code null}, initializes it to {@code 0}. The
+	 * method then repeatedly retrieves the entries belonging to the requested page
+	 * from {@code mapElements}. The page range is determined using
+	 * {@link DebugUtils#PAGE_SIZE} and includes the starting index but excludes the
+	 * ending index.
+	 * </p>
+	 * <p>
+	 * The method returns the retrieved entries as soon as either:
+	 * </p>
+	 * <ul>
+	 * <li>the requested page contains {@link DebugUtils#PAGE_SIZE} entries;</li>
+	 * <li>the entire map has been traversed, in which case the page may contain
+	 * fewer entries than the configured page size.</li>
+	 * </ul>
+	 * <p>
+	 * While waiting for the requested page, the method checks the available entries
+	 * every 250 milliseconds. If loading progresses through one or more
+	 * intermediate pages preceding the requested page, a
+	 * {@link SimpleDebuggerEventType#SHOW_LOADING_POPUP} event is published to
+	 * report the page currently being loaded. Each intermediate page notification
+	 * is sent at most once during a single invocation.
+	 * </p>
+	 * <p>
+	 * Waiting continues while the current page request is active. If the thread is
+	 * interrupted during the waiting period, its interrupted status is restored and
+	 * the method stops waiting.
+	 * </p>
+	 * <p>
+	 * If the current page request becomes inactive, the method returns the entries
+	 * retrieved for the requested page so far.
+	 * </p>
+	 *
+	 * @return a navigable map containing the entries currently available for the
+	 *         requested page; may contain fewer than {@link DebugUtils#PAGE_SIZE}
+	 *         entries if loading is complete, interrupted, or the current request
+	 *         is no longer active
+	 */
 	private NavigableMap<Integer, Entry<Value, Value>> waitForPageLoading() {
 		if (Objects.isNull(pageNumber))
 			pageNumber = 0;
@@ -297,6 +432,54 @@ public final class MapDataProvider implements TerminableDataProvider {
 		return selectedItems;
 	}
 
+	/**
+	 * Creates subordinate element representations for the methods and fields of the
+	 * specified target object.
+	 * <p>
+	 * If {@code objRef} is {@code null}, returns an empty list. Otherwise, obtains
+	 * the object's reference type and inspects all methods and fields available
+	 * through JDI, including inherited members.
+	 * </p>
+	 * <p>
+	 * For each method that is not excluded by
+	 * {@link DebugUtils#shouldSkipMethod(Method)}, creates a
+	 * {@link UniversalElementRepresentation} containing:
+	 * </p>
+	 * <ul>
+	 * <li>the method name and return type;</li>
+	 * <li>the method's argument type names;</li>
+	 * <li>its fully qualified textual signature;</li>
+	 * <li>its static modifier;</li>
+	 * <li>the {@code METHOD} element type and {@code INNER} role.</li>
+	 * </ul>
+	 * <p>
+	 * For each field, retrieves its current value through
+	 * {@link #getFieldValue(Field, ObjectReference)} and creates a
+	 * {@link UniversalElementRepresentation} containing:
+	 * </p>
+	 * <ul>
+	 * <li>the field name and declared type;</li>
+	 * <li>its current value converted to a textual representation;</li>
+	 * <li>its static modifier;</li>
+	 * <li>the value category determined from the retrieved value;</li>
+	 * <li>the {@code FIELD} element type and {@code INNER} role.</li>
+	 * </ul>
+	 * <p>
+	 * All generated representations reference the specified object and its
+	 * reference type. Each representation receives a newly generated unique
+	 * identifier, has no parent identifier, and is assigned level {@code -1}.
+	 * Method representations have an unspecified value category.
+	 * </p>
+	 * <p>
+	 * Access to JDI is protected by {@link DataProvider#jdiAccessLock}, which is
+	 * released after inspection, including when an exception occurs.
+	 * </p>
+	 *
+	 * @param objRef the JDI reference to the target object whose methods and fields
+	 *               are to be represented
+	 * @return a list of subordinate representations of the object's methods and
+	 *         fields, or an empty list if {@code objRef} is {@code null}
+	 */
 	public List<UniversalElementRepresentation> populateSubordinatesElements(ObjectReference objRef) {
 		if (objRef == null)
 			return Collections.emptyList();
@@ -336,6 +519,26 @@ public final class MapDataProvider implements TerminableDataProvider {
 		return subordinates;
 	}
 
+	/**
+	 * Retrieves the current value of the specified field from the target
+	 * application.
+	 * <p>
+	 * For static fields, obtains the value from the field's declaring type using
+	 * {@link ReferenceType#getValue(Field)}. For instance fields, retrieves the
+	 * value from the specified object reference using
+	 * {@link ObjectReference#getValue(Field)}, provided that {@code instance} is
+	 * not {@code null}.
+	 * </p>
+	 * <p>
+	 * If the field is an instance field and no object reference is supplied, or if
+	 * an exception occurs while accessing the field, returns {@code null}.
+	 * </p>
+	 *
+	 * @param field    the field whose value is to be retrieved
+	 * @param instance the object reference from which to retrieve an instance field
+	 *                 value; ignored for static fields
+	 * @return the current field value, or {@code null} if it cannot be retrieved
+	 */
 	private Value getFieldValue(Field field, ObjectReference instance) {
 		try {
 			if (field.isStatic()) {
@@ -350,6 +553,14 @@ public final class MapDataProvider implements TerminableDataProvider {
 		}
 	}
 
+	/**
+	 * Terminates the current page request by marking it as inactive.
+	 * <p>
+	 * This causes the background map iteration to stop when it next checks the
+	 * request state. Entries already retrieved remain available for subsequent page
+	 * requests.
+	 * </p>
+	 */
 	@Override
 	public void terminateCurrentRequest() {
 		currentRequestActive.set(false);
