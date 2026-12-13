@@ -8,12 +8,20 @@ import org.eclipse.debug.core.model.IBreakpoint;
 import com.sun.jdi.request.BreakpointRequest;
 
 /**
- * Wrapper for Eclipse IBreakpoint and JDI BreakpointRequest, with associated
- * path and line information.
+ * Wraps an Eclipse {@link IBreakpoint} and its corresponding JDI
+ * {@link BreakpointRequest}, providing additional information about the
+ * breakpoint's source location.
  * <p>
- * Author: Sergei Aidinov <br>
- * Email: <a href="mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
+ * The wrapper stores the resource path and line number obtained from the
+ * Eclipse breakpoint marker. These values are used to identify and compare
+ * breakpoint wrappers.
  * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 1.0
  */
 public class BreakpointWrapper {
 	private BreakpointRequest breakpointRequest;
@@ -41,14 +49,34 @@ public class BreakpointWrapper {
 		return breakpoint;
 	}
 
+	/**
+	 * Returns the JDI breakpoint request associated with this wrapper.
+	 *
+	 * @return the JDI breakpoint request, or {@code null} if none is associated
+	 */
 	public BreakpointRequest getBreakpointRequest() {
 		return breakpointRequest;
 	}
 
+	/**
+	 * Sets the JDI breakpoint request associated with this wrapper.
+	 *
+	 * @param breakpointRequest the JDI breakpoint request
+	 */
 	public void setBreakpointRequest(BreakpointRequest breakpointRequest) {
 		this.breakpointRequest = breakpointRequest;
 	}
 
+	/**
+	 * Compares this wrapper with another object.
+	 * <p>
+	 * Two breakpoint wrappers are considered equal if their source paths and line
+	 * numbers are equal.
+	 * </p>
+	 *
+	 * @param obj the object to compare with
+	 * @return {@code true} if the objects represent the same source location
+	 */
 	@Override
 	public boolean equals(Object obj) {
 		if (this == obj)
@@ -58,11 +86,21 @@ public class BreakpointWrapper {
 		return line == other.line && Objects.equals(path, other.path);
 	}
 
+	/**
+	 * Returns a hash code based on the source path and line number.
+	 *
+	 * @return the hash code
+	 */
 	@Override
 	public int hashCode() {
 		return Objects.hash(path, line);
 	}
 
+	/**
+	 * Returns a string identifying the breakpoint's source location.
+	 *
+	 * @return a string containing the resource path and line number
+	 */
 	@Override
 	public String toString() {
 		return "Breakpoint at " + path + ":" + line;

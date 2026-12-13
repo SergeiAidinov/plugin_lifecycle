@@ -23,13 +23,56 @@ import com.sun.jdi.ObjectReference;
 import com.sun.jdi.Value;
 import com.sun.jdi.event.BreakpointEvent;
 
+/**
+ * Loads subordinate elements into the target application snapshot.
+ * <p>
+ * The loader inspects the methods and fields of represented classes and
+ * objects, creates corresponding element representations, and recursively
+ * expands nested object fields up to the configured recursion depth.
+ * </p>
+ * <p>
+ * It also collects information about arrays, collections, and maps, including
+ * their sizes and type parameters when available.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 2.0
+ */
 public class TargetApplicationElementsLoader {
 	private final int CURRENT_LEVEL_RECURSION;
 
+	/**
+	 * Creates a loader with the specified additional recursion depth.
+	 *
+	 * @param additionalDepthOfRecursion the number of additional recursion levels
+	 *                                   beyond
+	 *                                   {@link TargetApplicationRepresentation#DEAFAULT_LEVEL_RECURSION}
+	 */
 	public TargetApplicationElementsLoader(int additionalDepthOfRecursion) {
 		CURRENT_LEVEL_RECURSION = TargetApplicationRepresentation.DEAFAULT_LEVEL_RECURSION + additionalDepthOfRecursion;
 	}
 
+	/**
+	 * Recursively populates the map of subordinate elements for the specified
+	 * parent element.
+	 * <p>
+	 * The method creates representations of the parent's declared methods and
+	 * fields and recursively expands eligible nested objects. Collection and map
+	 * elements are expanded only when collection expansion is enabled.
+	 * </p>
+	 *
+	 * @param pairDTO                a pair containing the parent's tag and element
+	 *                               representation
+	 * @param breakpointEvent        the breakpoint event used to inspect runtime
+	 *                               values
+	 * @param subordinates           the map to populate with subordinate elements
+	 * @param level                  the current recursion level
+	 * @param shoulExpandCollections whether to expand collection and map elements
+	 * @return the updated map of subordinate elements
+	 */
 	public Map<AbstractElementRepresentation.Tag, AbstractElementRepresentation> recursievlyPopulateSubordinatesElements(
 			PairDTO<Tag, UniversalElementRepresentation> pairDTO, BreakpointEvent breakpointEvent,
 			Map<AbstractElementRepresentation.Tag, AbstractElementRepresentation> subordinates, int level,

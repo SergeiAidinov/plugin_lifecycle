@@ -6,19 +6,125 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.utils.DebugUtils;
 import com.sun.jdi.ObjectReference;
 import com.sun.jdi.ReferenceType;
 
+/**
+ * Represents an element of the target application and stores information about
+ * its runtime representation, type, value, and position in the element
+ * hierarchy.
+ * <p>
+ * A universal element representation can describe different kinds of
+ * application elements, including classes, interfaces, fields, methods, method
+ * parameters, local variables, collection elements, and map elements.
+ * </p>
+ * <p>
+ * The representation contains metadata such as the element name, type, value
+ * category, current role, static modifier, and associated JDI references. It
+ * also maintains an identifier for the represented object and its position in
+ * the hierarchy through the inherited {@link Tag}.
+ * </p>
+ * <p>
+ * Instances are created using the {@link Builder} or the provided factory
+ * methods.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 2.0
+ */
 public class UniversalElementRepresentation extends AbstractElementRepresentation
 		implements Comparable<UniversalElementRepresentation> {
+	/**
+	 * Defines the kinds of elements that can be represented by a
+	 * {@link UniversalElementRepresentation}.
+	 */
 	public enum UniversalElementType {
-		INTERFACE, CLASS, ENUM, FIELD, METHOD, METHOD_PARAMETER, LOCAL_VARIABLE, UNKNOWN, REFERENCE, COLLECTION_ELEMENT,
-		MAP_ELEMENT, CACHED
+		INTERFACE, CLASS, ENUM, FIELD, METHOD, METHOD_PARAMETER, LOCAL_VARIABLE, UNKNOWN,
+		/**
+		 * Represents a reference to another element.
+		 * <p>
+		 * Retained from an abandoned architectural approach in version 2.0. Currently
+		 * unused.
+		 * </p>
+		 */
+		REFERENCE, COLLECTION_ELEMENT, MAP_ELEMENT, CACHED
 	}
 
+	/**
+	 * Defines the role of an element within the current representation hierarchy.
+	 */
 	public enum CurrentRole {
-		OUTER, INNER, LOCAL
+		/**
+		 * Represents a top-level class or interface included in the target application
+		 * snapshot.
+		 */
+		OUTER,
+		/**
+		 * Represents an element nested within another element in the target application
+		 * representation.
+		 */
+		INNER,
+		/**
+		 * Represents a local variable in the current execution context.
+		 */
+		LOCAL
 	}
 
+	/**
+	 * Describes the category of a value held by a target application element.
+	 */
 	public enum ValueCategory {
-		PRIMITIVE, WRAPPER, STRING, COLLECTION, ARRAY, MAP, USER_OBJECT, NULL, NOT_SPECIFIED, AUXILIARY, UNKNOWN
+		/**
+		 * A value of a Java primitive type.
+		 */
+		PRIMITIVE,
+		/**
+		 * An instance of one of the standard Java wrapper classes: {@link Integer},
+		 * {@link Long}, {@link Double}, {@link Float}, {@link Boolean},
+		 * {@link Character}, {@link Byte}, or {@link Short}.
+		 */
+		WRAPPER,
+		/**
+		 * An instance of {@link String}.
+		 */
+		STRING,
+		/**
+		 * An object implementing {@link java.util.Collection}.
+		 */
+		COLLECTION,
+		/**
+		 * An array.
+		 */
+		ARRAY,
+		/**
+		 * An object implementing {@link java.util.Map}.
+		 */
+		MAP,
+		/**
+		 * An object that does not belong to any of the other recognized value
+		 * categories.
+		 */
+		USER_OBJECT,
+		/**
+		 * A null value.
+		 */
+		NULL,
+		/**
+		 * A value whose category has not been specified.
+		 */
+		NOT_SPECIFIED,
+		/**
+		 * Represents an auxiliary element rather than an ordinary application value.
+		 * <p>
+		 * Retained from an abandoned architectural approach in version 2.0. Currently
+		 * unused.
+		 * </p>
+		 */
+		AUXILIARY,
+		/**
+		 * A value whose category could not be determined.
+		 */
+		UNKNOWN
 	}
 
 	private final ReferenceType referenceType;
@@ -106,6 +212,17 @@ public class UniversalElementRepresentation extends AbstractElementRepresentatio
 		return objectReferenceId;
 	}
 
+	/**
+	 * Compares this element with another element.
+	 * <p>
+	 * Elements are ordered first by their {@link UniversalElementType} ordinal
+	 * values and then alphabetically by their names, ignoring case.
+	 * </p>
+	 *
+	 * @param other the element to compare with
+	 * @return a negative integer, zero, or a positive integer as this element is
+	 *         less than, equal to, or greater than the specified element
+	 */
 	@Override
 	public int compareTo(UniversalElementRepresentation other) {
 		if (other == null)
@@ -132,6 +249,14 @@ public class UniversalElementRepresentation extends AbstractElementRepresentatio
 				.append(getLevel()).append("\n").append(indent).append("}").toString();
 	}
 
+	/**
+	 * Builder for creating {@link UniversalElementRepresentation} instances.
+	 * <p>
+	 * Provides a fluent API for specifying element metadata, JDI references,
+	 * hierarchy information, and object identifiers. Unspecified properties are
+	 * initialized with default values.
+	 * </p>
+	 */
 	public static class Builder {
 		private ReferenceType referenceType = null;
 		private ObjectReference objectReference = null;

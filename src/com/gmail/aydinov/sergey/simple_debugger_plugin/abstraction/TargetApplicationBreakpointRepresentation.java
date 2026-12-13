@@ -21,14 +21,32 @@ import com.sun.jdi.request.BreakpointRequest;
 import com.sun.jdi.request.EventRequestManager;
 
 /**
- * Representation of breakpoints in the target application.
- *
- * • single collection • pending = BreakpointRequest == null • proper VM cleanup
- * • ClassPrepareEvent support
+ * Manages the representation and lifecycle of breakpoints in the target
+ * application, maintaining the association between Eclipse breakpoints and
+ * their corresponding JDI {@link BreakpointRequest} objects.
  * <p>
- * Author: Sergei Aidinov <br>
- * Email: <a href="mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
+ * The class maintains a single collection of {@link BreakpointWrapper}
+ * instances. Each wrapper stores an Eclipse breakpoint and its associated JDI
+ * request. If the target class has not yet been loaded, the breakpoint is
+ * stored without a JDI request and activated when the class becomes available.
  * </p>
+ * <p>
+ * The class also supports refreshing registered breakpoints, activating pending
+ * breakpoints, and removing JDI requests during breakpoint deletion or refresh
+ * operations.
+ * </p>
+ * <p>
+ * A pending breakpoint is an Eclipse breakpoint that has been registered but
+ * does not yet have an associated JDI {@link BreakpointRequest} because the
+ * corresponding target class has not been loaded into the virtual machine. Such
+ * breakpoints are activated when the target class becomes available.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 1.0
  */
 public class TargetApplicationBreakpointRepresentation implements BreakpointSubscriber {
 	private static TargetApplicationBreakpointRepresentation INSTANCE;
@@ -40,7 +58,13 @@ public class TargetApplicationBreakpointRepresentation implements BreakpointSubs
 	}
 
 	/**
-	 * Creates the singleton with the specified IBreakpointManager.
+	 * Creates and initializes the singleton instance using the specified Eclipse
+	 * breakpoint manager.
+	 *
+	 * @param breakpointManager the Eclipse breakpoint manager
+	 * @return the newly created singleton instance
+	 * @throws IllegalStateException if the singleton has already been created
+	 * @throws NullPointerException  if {@code breakpointManager} is {@code null}
 	 */
 	public static synchronized TargetApplicationBreakpointRepresentation getInstanceFor(
 			IBreakpointManager breakpointManager) {
@@ -52,7 +76,10 @@ public class TargetApplicationBreakpointRepresentation implements BreakpointSubs
 	}
 
 	/**
-	 * Returns the previously created singleton.
+	 * Returns the previously initialized singleton instance.
+	 *
+	 * @return the singleton instance
+	 * @throws IllegalStateException if the singleton has not been created yet
 	 */
 	public static TargetApplicationBreakpointRepresentation getInstance() {
 		if (INSTANCE == null) {
@@ -64,6 +91,16 @@ public class TargetApplicationBreakpointRepresentation implements BreakpointSubs
 	// BreakpointSubscriber
 	// ======================================================================
 
+	/**
+	 * Registers an Eclipse breakpoint in the target application.
+	 * <p>
+	 * If the corresponding target class is already loaded, a JDI breakpoint request
+	 * is created and enabled immediately. Otherwise, the breakpoint is registered
+	 * as pending and activated when the class becomes available.
+	 * </p>
+	 *
+	 * @param iBreakpoint the Eclipse breakpoint to register
+	 */
 	@Override
 	public synchronized void addBreakepoint(IBreakpoint iBreakpoint) {
 		if (Objects.isNull(iBreakpoint))
@@ -84,6 +121,12 @@ public class TargetApplicationBreakpointRepresentation implements BreakpointSubs
 		}
 	}
 
+	/**
+	 * Removes an Eclipse breakpoint and its associated JDI breakpoint request from
+	 * the target application.
+	 *
+	 * @param iBreakpoint the Eclipse breakpoint to remove
+	 */
 	@Override
 	public synchronized void deleteBreakepoint(IBreakpoint iBreakpoint) {
 		if (DebuggerContext.context().isInTerminalState())
@@ -110,6 +153,12 @@ public class TargetApplicationBreakpointRepresentation implements BreakpointSubs
 			breakpoints.remove(toDelete);
 	}
 
+	/**
+	 * Replaces an existing breakpoint registration by deleting the old registration
+	 * and adding the updated breakpoint.
+	 *
+	 * @param iBreakpoint the Eclipse breakpoint whose registration has changed
+	 */
 	@Override
 	public synchronized void changeBreakpoint(IBreakpoint iBreakpoint) {
 		if (DebuggerContext.context().isInTerminalState())
@@ -117,10 +166,20 @@ public class TargetApplicationBreakpointRepresentation implements BreakpointSubs
 		deleteBreakepoint(iBreakpoint);
 		addBreakepoint(iBreakpoint);
 	}
+
 	// ======================================================================
 	// Lifecycle
 	// ======================================================================
-
+	/**
+	 * Activates pending breakpoints belonging to the specified target class.
+	 * <p>
+	 * For each pending breakpoint whose declaring type matches the prepared class,
+	 * the corresponding JDI breakpoint request is created, enabled, and stored in
+	 * its {@link BreakpointWrapper}.
+	 * </p>
+	 *
+	 * @param referenceType the class prepared in the target virtual machine
+	 */
 	public synchronized void onClassPrepared(ReferenceType referenceType) {
 		for (BreakpointWrapper wrapper : breakpoints) {
 			if (wrapper.getBreakpointRequest() != null)
@@ -139,6 +198,14 @@ public class TargetApplicationBreakpointRepresentation implements BreakpointSubs
 		}
 	}
 
+	/**
+	 * Refreshes all registered breakpoints using the breakpoints currently managed
+	 * by Eclipse.
+	 * <p>
+	 * Existing JDI requests are deleted, the internal collection is cleared, and
+	 * the current Eclipse breakpoints are registered again.
+	 * </p>
+	 */
 	public synchronized void refreshBreakpoints() {
 		if (DebuggerContext.context().isInTerminalState())
 			return;
@@ -167,6 +234,21 @@ public class TargetApplicationBreakpointRepresentation implements BreakpointSubs
 		SimpleDebuggerLogger.info("=== REFRESH BREAKPOINTS FINISHED ===");
 	}
 
+	/**
+	 * Attempts to activate all pending breakpoints whose target classes have become
+	 * available.
+	 * <p>
+	 * Already registered JDI requests are left unchanged. Pending breakpoints for
+	 * which a corresponding location can now be found are activated. Monitoring
+	 * stops if the target virtual machine is disconnected.
+	 * </p>
+	 * <p>
+	 * A pending breakpoint is an Eclipse breakpoint that has been registered but
+	 * does not yet have an associated JDI {@link BreakpointRequest} because the
+	 * corresponding target class has not been loaded into the virtual machine. Such
+	 * breakpoints are activated when the target class becomes available.
+	 * </p>
+	 */
 	public synchronized void refreshPendingBreakpoints() {
 		if (DebuggerContext.context().isInTerminalState())
 			return;

@@ -41,6 +41,28 @@ import com.sun.jdi.Value;
 import com.sun.jdi.VirtualMachine;
 import com.sun.jdi.event.BreakpointEvent;
 
+/**
+ * Manages a snapshot of the target application's state at a breakpoint.
+ * <p>
+ * The snapshot contains representations of target classes and interfaces, their
+ * methods and fields, nested object fields, and local variables available in
+ * the current stack frame.
+ * </p>
+ * <p>
+ * The class coordinates snapshot creation, including identifying classes
+ * belonging to the configured target package, creating their representations,
+ * and loading subordinate elements.
+ * </p>
+ * <p>
+ * This class is implemented as a singleton.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 1.0
+ */
 public class TargetApplicationRepresentation {
 	public static final int DEAFAULT_LEVEL_RECURSION = 3;
 	private final Map<AbstractElementRepresentation.Tag, UniversalElementRepresentation> topLevelElements = new ConcurrentHashMap<>();
@@ -57,7 +79,15 @@ public class TargetApplicationRepresentation {
 	}
 
 	/**
-	 * Creates the singleton with the specified parameters.
+	 * Creates and returns the singleton instance.
+	 *
+	 * @param iBreakpointManager            the Eclipse breakpoint manager
+	 * @param breakpointSubscriberRegistrar the registrar used to register
+	 *                                      breakpoint subscribers
+	 * @param debugConfiguration            the debug configuration used to identify
+	 *                                      target application classes
+	 * @return the newly created singleton instance
+	 * @throws IllegalStateException if the singleton has already been created
 	 */
 	public static synchronized TargetApplicationRepresentation getInstanceFor(IBreakpointManager iBreakpointManager,
 			BreakpointSubscriberRegistrar breakpointSubscriberRegistrar, DebugConfiguration debugConfiguration) {
@@ -70,7 +100,10 @@ public class TargetApplicationRepresentation {
 	}
 
 	/**
-	 * Returns the previously created singleton.
+	 * Returns the existing singleton instance.
+	 *
+	 * @return the singleton instance
+	 * @throws IllegalStateException if the singleton has not been initialized
 	 */
 	public static TargetApplicationRepresentation getInstance() {
 		if (INSTANCE == null) {
@@ -79,10 +112,28 @@ public class TargetApplicationRepresentation {
 		return INSTANCE;
 	}
 
+	/**
+	 * Returns the current snapshot of the target application.
+	 *
+	 * @return a pair containing the top-level elements and their subordinate
+	 *         elements, indexed by their tags
+	 */
 	public PairDTO<Map<Tag, UniversalElementRepresentation>, Map<Tag, AbstractElementRepresentation>> getTargetApplicationSnapshot() {
 		return PairDTO.of(topLevelElements, subordinates);
 	}
 
+	/**
+	 * Captures the current state of the target application at a breakpoint.
+	 * <p>
+	 * The method clears the previous snapshot, identifies loaded classes belonging
+	 * to the configured target package, creates their top-level representations,
+	 * and populates subordinate elements. It also collects local variables from the
+	 * current stack frame.
+	 * </p>
+	 *
+	 * @param virtualMachine  the target virtual machine
+	 * @param breakpointEvent the breakpoint event at which the snapshot is taken
+	 */
 	public void takeSnapshotOfTargetApplication(VirtualMachine virtualMachine, BreakpointEvent breakpointEvent) {
 		subordinates.clear();
 		topLevelElements.clear();
@@ -275,6 +326,13 @@ public class TargetApplicationRepresentation {
 		return true;
 	}
 
+	/**
+	 * Detaches the debugger from the target virtual machine.
+	 * <p>
+	 * Deletes all breakpoint requests, resumes suspended threads, and disposes
+	 * of the virtual machine connection.
+	 * </p>
+	 */
 	public void detachDebugger() {
 		if (Objects.isNull(TargetVirtualMachineRepresentation.getInstance().getVirtualMachine())) {
 			return;
