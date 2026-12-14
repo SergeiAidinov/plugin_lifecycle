@@ -19,6 +19,33 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.logging.SimpleDebuggerLog
 import com.sun.jdi.StackFrame;
 import com.sun.jdi.event.BreakpointEvent;
 
+/**
+ * Manages the lifecycle of an Inspection Seance.
+ * <p>
+ * An Inspection Seance is started through
+ * {@link #startInspectionSeanceForAnchorElement(AbstractUIEvent, StackFrame, BreakpointEvent)}.
+ * The method prevents concurrent Inspection Seances from being started.
+ * </p>
+ * <p>
+ * The seance processes UI events in a dedicated thread. Its processing
+ * procedure first handles the initial UI event that triggered the inspection,
+ * then continuously retrieves subsequent events from the UI event collector.
+ * Only events associated with the Inspection Seance are processed; other events
+ * are intentionally ignored.
+ * </p>
+ * <p>
+ * The calling thread waits for the inspection thread to finish. When the
+ * Inspection Seance is closed, the class restores the resume button state,
+ * stops active pageable data providers, clears the inspection cache, and
+ * releases the execution lock to allow another Inspection Seance to start.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 2.0
+ */
 public class InspectionSeance {
 	private final StackFrame currentFrame;
 	private final BreakpointEvent breakpointEvent;
@@ -40,6 +67,23 @@ public class InspectionSeance {
 		startInspectionProcedure();
 	}
 
+	/**
+	 * Starts an Inspection Seance for the specified anchor element.
+	 * <p>
+	 * Only one Inspection Seance can be active at a time. If another seance has
+	 * already been started, the method returns immediately without creating a new
+	 * instance.
+	 * </p>
+	 *
+	 * @param abstractSimpleDebuggerUIEvent the initial UI event that triggers the
+	 *                                      Inspection Seance
+	 * @param currentFrame                  the stack frame associated with the
+	 *                                      current breakpoint
+	 * @param breakpointEvent               the breakpoint event associated with the
+	 *                                      inspection
+	 * @return {@code true} if the Inspection Seance was started; {@code false} if
+	 *         another seance was already started
+	 */
 	public static boolean startInspectionSeanceForAnchorElement(AbstractUIEvent abstractSimpleDebuggerUIEvent,
 			StackFrame currentFrame, BreakpointEvent breakpointEvent) {
 		if (!alreadyStarted.compareAndSet(false, true))
@@ -48,6 +92,15 @@ public class InspectionSeance {
 		return true;
 	}
 
+	/**
+	 * Runs the inspection procedure in a dedicated thread and waits for it to
+	 * complete.
+	 * <p>
+	 * After the inspection thread terminates, restores the resume button state,
+	 * stops active pageable data providers, clears the inspection cache and
+	 * breadcrumb history, and allows a new Inspection Seance to be started.
+	 * </p>
+	 */
 	private void startInspectionProcedure() {
 		InspectionProcedure inspectionProcedure = new InspectionProcedure();
 		Thread inspectionThread = new Thread(inspectionProcedure);
