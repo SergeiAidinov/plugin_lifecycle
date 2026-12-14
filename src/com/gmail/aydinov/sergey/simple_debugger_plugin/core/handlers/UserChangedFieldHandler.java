@@ -30,7 +30,39 @@ import com.sun.jdi.StackFrame;
 import com.sun.jdi.Value;
 import com.sun.jdi.event.BreakpointEvent;
 
+/**
+ * Handles requests to modify field values in the target application.
+ * <p>
+ * The handler uses the target application snapshot to locate the field and its
+ * associated object reference. It first attempts to update the field directly
+ * and, if that attempt fails, tries to resolve the field through its parent
+ * object.
+ * </p>
+ * <p>
+ * Field values are converted from their string representation into JDI values
+ * before being assigned to the corresponding fields in the target JVM.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ */
 public class UserChangedFieldHandler implements UIEventHandler {
+	/**
+	 * Handles a request to change a field value in the target application.
+	 * <p>
+	 * Attempts to update the field using its associated object reference. If this
+	 * attempt is unsuccessful, delegates the operation to
+	 * {@link #updateObjectField(UserChangedFieldEventDTO, StackFrame, BreakpointEvent)}.
+	 * </p>
+	 *
+	 * @param abstractUIEventContext the context of the current Debug Session
+	 * @param abstractUIEvent        the event containing the field modification
+	 *                               request
+	 * @return {@code true} if the field value was successfully updated;
+	 *         {@code false} otherwise
+	 */
 	@Override
 	@SuppressWarnings("unchecked")
 	public boolean handle(HandlerContext abstractUIEventContext, AbstractUIEvent abstractUIEvent) {
@@ -49,6 +81,22 @@ public class UserChangedFieldHandler implements UIEventHandler {
 	}
 
 	// ------------------- Primitive values -------------------
+	/**
+	 * Attempts to update a field using the object reference associated with its
+	 * representation in the target application snapshot.
+	 * <p>
+	 * Locates the field representation by its tag, obtains the target object
+	 * reference either directly or through its parent object, converts the supplied
+	 * string value into a JDI value, and assigns it to the field.
+	 * </p>
+	 *
+	 * @param fieldEvent      the field modification request
+	 * @param currentFrame    the current stack frame
+	 * @param breakpointEvent the breakpoint event associated with the current Debug
+	 *                        Session
+	 * @return {@code true} if the field was successfully updated; {@code false}
+	 *         otherwise
+	 */
 	private boolean updatePrimitiveField(UserChangedFieldEventDTO fieldEvent, StackFrame currentFrame,
 			BreakpointEvent breakpointEvent) {
 		Optional<UniversalElementRepresentation> elementOptional = TargetApplicationRepresentation.getInstance()
@@ -85,6 +133,23 @@ public class UserChangedFieldHandler implements UIEventHandler {
 	}
 
 	// ------------------- Class fields -------------------
+	/**
+	 * Attempts to update a field by resolving its parent object and reference type
+	 * from the target application snapshot.
+	 * <p>
+	 * Converts the supplied string value into a JDI value and assigns it to the
+	 * corresponding field. Final fields cannot be modified. Static fields are
+	 * updated through their declaring class type, while instance fields are updated
+	 * through their parent object.
+	 * </p>
+	 *
+	 * @param fieldEvent      the field modification request
+	 * @param currentFrame    the current stack frame
+	 * @param breakpointEvent the breakpoint event associated with the current Debug
+	 *                        Session
+	 * @return {@code true} if the field was successfully updated; {@code false}
+	 *         otherwise
+	 */
 	private boolean updateObjectField(UserChangedFieldEventDTO fieldEvent, StackFrame currentFrame,
 			BreakpointEvent breakpointEvent) {
 		List<AbstractElementRepresentation> allElements = new ArrayList<AbstractElementRepresentation>(
@@ -135,6 +200,14 @@ public class UserChangedFieldHandler implements UIEventHandler {
 	}
 
 	// ------------------- Helper methods -------------------
+	/**
+	 * Finds the parent object reference in the target application snapshot using
+	 * its unique identifier.
+	 *
+	 * @param uuid the unique identifier of the parent object
+	 * @return the corresponding object reference, or {@code null} if no matching
+	 *         object reference is found
+	 */
 	private ObjectReference findParentObject(UUID uuid) {
 		return TargetApplicationRepresentation.getInstance().getTargetApplicationSnapshot().getSecond().values()
 				.stream().filter(e -> e instanceof UniversalElementRepresentation)

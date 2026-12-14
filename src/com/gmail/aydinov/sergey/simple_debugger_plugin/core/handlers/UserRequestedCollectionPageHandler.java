@@ -19,7 +19,45 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.AbstractUI
 import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.UIEvent;
 import com.sun.jdi.ObjectReference;
 
+/**
+ * Handles requests to display pages of elements in an Iterable collection
+ * during an Inspection Seance.
+ * <p>
+ * The handler retrieves or reconstructs the collection representation and
+ * creates a pageable data provider for it. If a data provider holder for the
+ * collection already exists in the Inspection Seance cache, the request is
+ * forwarded to that holder.
+ * </p>
+ * <p>
+ * When creating a new provider, the handler first attempts to locate the
+ * collection in {@link TargetApplicationRepresentation}. If no representation
+ * is found there, it retrieves the corresponding JDI object reference from the
+ * Inspection Seance cache and reconstructs the collection representation from
+ * it.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ */
 public class UserRequestedCollectionPageHandler implements UIEventHandler {
+	/**
+	 * Handles a request to display a page of elements from an Iterable collection.
+	 * <p>
+	 * Records the requested page in the Inspection Seance navigation history. If a
+	 * data provider holder for the collection already exists, forwards the request
+	 * to it. Otherwise, retrieves or reconstructs the collection representation,
+	 * creates and starts an {@link IterableDataProvider}, and forwards the request
+	 * to the newly created holder.
+	 * </p>
+	 *
+	 * @param abstractUIEventContext        the context of the current Inspection
+	 *                                      Seance
+	 * @param abstractSimpleDebuggerUIEvent the event containing the collection
+	 *                                      representation and requested page
+	 * @return {@code false} in all cases
+	 */
 	@SuppressWarnings("unchecked")
 	@Override
 	public boolean handle(HandlerContext abstractUIEventContext, AbstractUIEvent abstractSimpleDebuggerUIEvent) {

@@ -23,9 +23,40 @@ import com.sun.jdi.ObjectReference;
 import com.sun.jdi.ReferenceType;
 import com.sun.jdi.Value;
 
+/**
+ * Handles requests for additional information about an object during an
+ * Inspection Seance.
+ * <p>
+ * Retrieves the object's JDI reference from the Inspection Seance cache,
+ * collects information about its fields and methods, and publishes the
+ * resulting details through the debug event collector.
+ * </p>
+ * <p>
+ * Access to the JDI API is synchronized using
+ * {@link DataProvider#jdiAccessLock}.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ */
 public class UserRequestedAdditionalInfoAboutObjectInInspectionSeanceHandler implements UIEventHandler {
 	private final DebugEventCollector debugEventCollector = SimpleDebuggerEventCollector.instance();
 
+	/**
+	 * Handles a request for additional information about an object.
+	 * <p>
+	 * Retrieves the object's JDI reference from the Inspection Seance cache,
+	 * compiles its additional information, and publishes the result as a debug
+	 * event. The JDI access lock is held while the object is inspected.
+	 * </p>
+	 *
+	 * @param context the context of the current Inspection Seance
+	 * @param event   the event containing the representation of the object for
+	 *                which additional information is requested
+	 * @return {@code false} in all cases
+	 */
 	@Override
 	public boolean handle(HandlerContext context, AbstractUIEvent event) {
 		InspectionHandlerContext inspectionContext = (InspectionHandlerContext) context;
@@ -53,6 +84,19 @@ public class UserRequestedAdditionalInfoAboutObjectInInspectionSeanceHandler imp
 		return false;
 	}
 
+	/**
+	 * Collects additional information about an object using its JDI reference.
+	 * <p>
+	 * Retrieves the values and type names of the object's fields, including static
+	 * fields, and collects method signatures, excluding methods filtered out by
+	 * {@code DebugUtils.shouldSkipMethod()}. Individual fields or methods that
+	 * cannot be inspected are skipped.
+	 * </p>
+	 *
+	 * @param anchorElement   the representation of the object in the UI
+	 * @param objectReference the JDI reference to the inspected object
+	 * @return a DTO containing the object's additional information
+	 */
 	private UserInstanceDetailsDTO compileAdditionalInfo(InnerElementRepresentationDTO anchorElement,
 			ObjectReference objectReference) {
 		Map<Integer, ArrayList<UserElementDetailDTO>> groups = Map.of(1, new ArrayList<>(), 2, new ArrayList<>(), 3,

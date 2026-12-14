@@ -53,8 +53,13 @@ import com.sun.jdi.request.EventRequestManager;
  * <li>preparing initial breakpoints (e.g. at {@code main}),</li>
  * <li>running the JDI event loop,</li>
  * <li>starting a {@link DebugSession} when a breakpoint is hit.</li>
+ * <li>monitoring pending breakpoints in a dedicated background thread,</li>
  * </ul>
- *
+ * <p>
+ * Pending breakpoints are monitored by a dedicated daemon thread named
+ * {@code Breakpoint Monitor}. This thread operates independently of the main
+ * JDI event loop and periodically refreshes pending breakpoint representations.
+ * </p>
  * <p>
  * This class is <strong>not</strong> a debug session. A debug session is
  * represented by {@link DebugSession} and is created per breakpoint hit.
@@ -154,6 +159,19 @@ public class SimpleDebuggerWorkFlow {
 		}
 	}
 
+	/**
+	 * Starts a dedicated daemon thread for monitoring pending breakpoints.
+	 * <p>
+	 * The breakpoint monitor runs independently of the main JDI event loop. While
+	 * the debugger is running, it periodically invokes
+	 * {@link TargetApplicationBreakpointRepresentation#refreshPendingBreakpoints()}
+	 * and waits 500 milliseconds between consecutive refresh attempts.
+	 * </p>
+	 * <p>
+	 * The monitoring loop terminates when the debugger stops running or when the
+	 * monitor thread is interrupted.
+	 * </p>
+	 */
 	private void startBreakpointMonitor() {
 		Thread breakpointMonitor = new Thread(() -> {
 			while (DebuggerContext.context().isRunning()) {

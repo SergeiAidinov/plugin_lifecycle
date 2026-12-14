@@ -26,16 +26,44 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.event.debug_event.DebugEv
 import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.AbstractUIEvent;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.UIEvent;
 
+/**
+ * Handles requests for additional information about objects in the target
+ * application representation captured at a breakpoint.
+ * <p>
+ * The handler locates the requested object's representation in
+ * {@link TargetApplicationRepresentation}, collects its related elements, and
+ * organizes them into groups of fields and types, methods, and other elements.
+ * </p>
+ * <p>
+ * The resulting information is published through the debug event collector for
+ * display in the debugger UI.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ */
 public class UserRerquestedAdditionalInfoAboutObjectHandler implements UIEventHandler {
 	private final DebugEventCollector simpleDebugEventCollector = SimpleDebuggerEventCollector.instance();
+	/** Element types assigned to the first group of additional information. */
 	private static final EnumSet<UniversalElementType> firstGroup = EnumSet.of(UniversalElementType.INTERFACE,
 			UniversalElementType.CLASS, UniversalElementType.ENUM, UniversalElementType.FIELD);
+	/** Element types assigned to the second group of additional information. */
 	private static final EnumSet<UniversalElementType> secondGroup = EnumSet.of(UniversalElementType.METHOD);
 
 	public UserRerquestedAdditionalInfoAboutObjectHandler() {
 		super();
 	}
 
+	/**
+	 * Handles a request for additional information about an object.
+	 *
+	 * @param abstractUIEventContext        the context associated with the UI event
+	 * @param abstractSimpleDebuggerUIEvent the event containing the representation
+	 *                                      of the requested object
+	 * @return {@code false} in all cases
+	 */
 	@SuppressWarnings("unchecked")
 	@Override
 	public boolean handle(HandlerContext abstractUIEventContext, AbstractUIEvent abstractSimpleDebuggerUIEvent) {
@@ -44,6 +72,20 @@ public class UserRerquestedAdditionalInfoAboutObjectHandler implements UIEventHa
 		return false;
 	}
 
+	/**
+	 * Locates the requested object in the target application representation,
+	 * collects its related elements, groups them by element type, and publishes the
+	 * resulting details through the debug event collector.
+	 * <p>
+	 * The requested object is resolved differently depending on the type of the
+	 * selected element. Fields are located by their tags, while map and collection
+	 * elements are resolved using the unique ID of their associated object
+	 * reference.
+	 * </p>
+	 *
+	 * @param userRequestedAdditionalInfo the event containing the representation of
+	 *                                    the selected element
+	 */
 	private void provideAdditionalInfoAboutObject(UIEvent<InnerElementRepresentationDTO> userRequestedAdditionalInfo) {
 		InnerElementRepresentationDTO anchorElement = userRequestedAdditionalInfo.getPayload();
 		Optional<UniversalElementRepresentation> topLevelElementOptional = Optional.empty();
@@ -98,6 +140,16 @@ public class UserRerquestedAdditionalInfoAboutObjectHandler implements UIEventHa
 				userInstanceInspectionDTO));
 	}
 
+	/**
+	 * Collects the elements related to the specified top-level element.
+	 * <p>
+	 * Verifies that the element exists in the target application representation and
+	 * retrieves its related elements.
+	 * </p>
+	 *
+	 * @param topLevelElement the representation of the selected object
+	 * @return a set of related element representations
+	 */
 	private Set<UniversalElementRepresentation> compileAdditionalInfo(UniversalElementRepresentation topLevelElement) {
 		Set<UniversalElementRepresentation> selectedElements = new HashSet<>();
 		UniversalElementRepresentation topLevelMatch = findElementByTag(topLevelElement.getTag());
@@ -108,12 +160,32 @@ public class UserRerquestedAdditionalInfoAboutObjectHandler implements UIEventHa
 		return selectedElements;
 	}
 
+	/**
+	 * Finds a universal element representation by its tag in the target application
+	 * representation.
+	 *
+	 * @param tag the tag identifying the element
+	 * @return the matching element representation, or {@code null} if no matching
+	 *         element is found
+	 */
 	private UniversalElementRepresentation findElementByTag(Tag tag) {
 		return TargetApplicationRepresentation.getInstance().getAllElements().stream().filter(Objects::nonNull)
 				.filter(e -> Objects.equals(e.getTag(), tag)).filter(e -> e instanceof UniversalElementRepresentation)
 				.map(e -> (UniversalElementRepresentation) e).findAny().orElse(null);
 	}
 
+	/**
+	 * Collects elements related to the specified top-level element.
+	 * <p>
+	 * Retrieves elements whose parent ID matches the unique ID of the specified
+	 * element, locates its parent class representation, and collects the methods
+	 * belonging to that class.
+	 * </p>
+	 *
+	 * @param topLevelElement the representation of the selected element
+	 * @return a set containing the related elements and methods of the selected
+	 *         element's class
+	 */
 	private Set<UniversalElementRepresentation> compileRelatedElements(UniversalElementRepresentation topLevelElement) {
 		Set<UniversalElementRepresentation> selectedElements = new HashSet<>();
 		List<UniversalElementRepresentation> iterationElements = TargetApplicationRepresentation.getInstance()

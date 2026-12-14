@@ -19,7 +19,45 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.AbstractUI
 import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.UIEvent;
 import com.sun.jdi.ObjectReference;
 
+/**
+ * Handles requests to display pages of entries from a Map during an Inspection
+ * Seance.
+ * <p>
+ * The handler retrieves or reconstructs the map representation and creates a
+ * pageable data provider for it. If a data provider holder for the map already
+ * exists in the Inspection Seance cache, the request is forwarded to that
+ * holder.
+ * </p>
+ * <p>
+ * When creating a new provider, the handler first attempts to locate the map in
+ * {@link TargetApplicationRepresentation}. If no representation is found there,
+ * it retrieves the corresponding JDI object reference from the Inspection
+ * Seance cache and reconstructs the map representation from it.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ */
 public class UserRequestedMapPageHandler implements UIEventHandler {
+	/**
+	 * Handles a request to display a page of entries from a Map.
+	 * <p>
+	 * Checks whether an Inspection Seance is active, records the requested page in
+	 * the navigation history, and forwards the request to the corresponding data
+	 * provider holder. If no holder exists, retrieves or reconstructs the map
+	 * representation, creates and starts a {@link MapDataProvider}, and forwards
+	 * the request to the newly created holder.
+	 * </p>
+	 *
+	 * @param abstractUIEventContext        the context of the current Inspection
+	 *                                      Seance
+	 * @param abstractSimpleDebuggerUIEvent the event containing the map
+	 *                                      representation and requested page
+	 * @return {@code true} if no Inspection Seance is active; {@code false}
+	 *         otherwise
+	 */
 	@SuppressWarnings("unchecked")
 	@Override
 	public boolean handle(HandlerContext abstractUIEventContext, AbstractUIEvent abstractSimpleDebuggerUIEvent) {

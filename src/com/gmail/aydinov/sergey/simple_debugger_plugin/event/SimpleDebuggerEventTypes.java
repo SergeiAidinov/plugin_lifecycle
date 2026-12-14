@@ -3,7 +3,7 @@ package com.gmail.aydinov.sergey.simple_debugger_plugin.event;
 import java.util.EnumSet;
 
 import com.gmail.aydinov.sergey.simple_debugger_plugin.core.handlers.EmptyHandler;
-import com.gmail.aydinov.sergey.simple_debugger_plugin.core.handlers.IgnoreEverntHandler;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.core.handlers.IgnoreEventHandler;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.core.handlers.UserCancelledLoading;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.core.handlers.UserChangedFieldHandler;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.core.handlers.UserChangedVariableHandler;
@@ -51,7 +51,7 @@ public final class SimpleDebuggerEventTypes {
 		/** Refreshes the debugger console. */
 		REFRESH_CONSOLE(String.class, null),
 		/** Updates the state of the resume button. */
-		SET_RESUME_BUTTON_STATE(Boolean.class, new IgnoreEverntHandler()),
+		SET_RESUME_BUTTON_STATE(Boolean.class, new IgnoreEventHandler()),
 		/** The user requested resuming the target application. */
 		USER_PRESSED_RESUME_BUTTON(Void.class, new EmptyHandler()),
 		/** The user changed a field value. */
@@ -68,7 +68,7 @@ public final class SimpleDebuggerEventTypes {
 				new UserRerquestedAdditionalInfoAboutObjectHandler()),
 		// ============= INSPECTION WINDOW USER EVENTS =============
 		/** The user closed the current inspection session. */
-		USER_CLOSED_INSPECTION_SEANCE(null, new IgnoreEverntHandler()),
+		USER_CLOSED_INSPECTION_SEANCE(null, new IgnoreEventHandler()),
 		/** The user requested a page of an inspected collection. */
 		USER_REQUESTED_COLLECTION_PAGE(PairDTO.class, new UserRequestedCollectionPageHandler()),
 		/** The user requested a page of an inspected map. */
