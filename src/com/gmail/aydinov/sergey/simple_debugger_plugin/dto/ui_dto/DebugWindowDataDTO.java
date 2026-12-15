@@ -6,8 +6,24 @@ import java.util.Map;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.MethodCallInStackDTO;
 
 /**
- * DTO for passing data to the UI without directly passing JDI objects. Created
- * based on UniversalElementRepresentation.
+ * Represents the data required to populate the main debugger window.
+ * <p>
+ * This DTO is created from a {@code UniversalElementRepresentation} and
+ * provides a UI-oriented representation of the debugging information. It allows
+ * data to be transferred to the user interface without exposing JDI objects
+ * directly.
+ * </p>
+ * <p>
+ * Contains the current source line number, method name, call stack information,
+ * and a hierarchical representation of the top-level elements and their
+ * subordinate elements.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 2.0
  */
 public class DebugWindowDataDTO {
 	private final int lineNumber;
@@ -15,6 +31,18 @@ public class DebugWindowDataDTO {
 	private final List<MethodCallInStackDTO> compileStackInfo;
 	private final Map<InnerElementRepresentationDTO, List<InnerElementRepresentationDTO>> topElementsWithSubordinates;
 
+	/**
+	 * Creates a data transfer object containing the information to be displayed in
+	 * the main debugger window.
+	 *
+	 * @param lineNumber       the source line number associated with the current
+	 *                         execution point
+	 * @param methodName       the name of the method associated with the current
+	 *                         execution point
+	 * @param compileStackInfo the call stack information
+	 * @param innerElementDTOs the top-level elements mapped to their subordinate
+	 *                         elements
+	 */
 	public DebugWindowDataDTO(int lineNumber, String methodName, List<MethodCallInStackDTO> compileStackInfo,
 			Map<InnerElementRepresentationDTO, List<InnerElementRepresentationDTO>> innerElementDTOs) {
 		super();
@@ -40,6 +68,12 @@ public class DebugWindowDataDTO {
 		return topElementsWithSubordinates;
 	}
 
+	/**
+	 * Returns a formatted string representation of the debugging window data,
+	 * including call stack information and the hierarchical element structure.
+	 *
+	 * @return a formatted representation of this DTO
+	 */
 	@Override
 	public String toString() {
 		StringBuilder sb = new StringBuilder();
