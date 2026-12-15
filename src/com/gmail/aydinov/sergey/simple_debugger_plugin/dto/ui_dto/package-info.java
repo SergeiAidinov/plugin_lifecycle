@@ -1,12 +1,11 @@
 /**
- * Contains data transfer objects used to provide structured information
- * to the debugger user interface.
+ * Contains data transfer objects used to provide structured information to the
+ * debugger user interface.
  * <p>
  * These DTOs represent debugger elements, map entries, local variables,
- * navigation history, and other data displayed in the debugger windows.
- * They provide a UI-oriented representation of debugger data without
- * requiring the user interface to work directly with internal element
- * representations.
+ * navigation history, and other data displayed in the debugger windows. They
+ * provide a UI-oriented representation of debugger data without requiring the
+ * user interface to work directly with internal element representations.
  * </p>
  *
  * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">

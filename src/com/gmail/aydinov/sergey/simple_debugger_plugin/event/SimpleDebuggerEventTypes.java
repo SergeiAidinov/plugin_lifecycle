@@ -29,10 +29,22 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.ui_dto.inspection.Use
 
 /**
  * Types of events exchanged between the debugger and the user interface.
+ * <p>
+ * Each event type defines the expected payload class and, where applicable, the
+ * UI event handler responsible for processing the event. The class also
+ * provides event classification used for routing inspection events.
+ * </p>
  *
- * Author: Sergei Aidinov Email: sergey.aydinov@gmail.com
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 1.0
  */
 public final class SimpleDebuggerEventTypes {
+	/**
+	 * Private constructor prevents instantiation of this utility class.
+	 */
 	private SimpleDebuggerEventTypes() {
 		// Utility class, prevent instantiation
 	}
@@ -40,6 +52,10 @@ public final class SimpleDebuggerEventTypes {
 	/**
 	 * Defines all event types exchanged between the debugger and the user
 	 * interface.
+	 * <p>
+	 * Each constant associates an event with its expected payload type and an
+	 * optional UI event handler.
+	 * </p>
 	 */
 	public enum SimpleDebuggerEventType {
 		// ============= DEBUGGER EVENTS =============
@@ -74,8 +90,8 @@ public final class SimpleDebuggerEventTypes {
 		/** The user requested a page of an inspected map. */
 		USER_REQUESTED_MAP_PAGE(PairDTO.class, new UserRequestedMapPageHandler()),
 		/**
-		 * The user requested additional information about an object in an inspection
-		 * session.
+		 * The user requested additional information about an object in an Inspection
+		 * Seance.
 		 */
 		USER_REQUESTED_ADDITIONAL_INFO_ABOUT_OBJECT_IN_INSPECTION_SEANCE(InnerElementRepresentationDTO.class,
 				new UserRequestedAdditionalInfoAboutObjectInInspectionSeanceHandler()),
@@ -84,7 +100,7 @@ public final class SimpleDebuggerEventTypes {
 		/** The user started inspecting an object in a debug session. */
 		USER_INSPECTS_USER_OBJECT_IN_DEBUG_SESSION(InnerElementRepresentationDTO.class,
 				new UserObjectInspectionSeanceHandler()),
-		/** The user started inspecting an object in an inspection session. */
+		/** The user started inspecting an object in an Inspection Seance. */
 		USER_INSPECTS_USER_OBJECT_IN_INSPECTION_SEANCE(InnerElementRepresentationDTO.class,
 				new UserObjectInspectionSeanceHandler()),
 		/** The user selected a breadcrumb in the inspection window. */
@@ -92,7 +108,7 @@ public final class SimpleDebuggerEventTypes {
 		/** The user cancelled a loading operation. */
 		USER_CANCELLED_LOADING(Long.class, new UserCancelledLoading()),
 		// ============= INSPECTION WINDOW DISPLAY EVENTS =============
-		/** Displays additional information about an object in an inspection session. */
+		/** Displays additional information about an object in an Inspection Seance. */
 		DISPLAY_ADDITIONAL_INFO_ABOUT_OBJECT_IN_INSPECTION_SEANCE(UserInstanceDetailsDTO.class, null),
 		/** Displays a page of an inspected iterable. */
 		DISPLAY_PAGE_OF_INSPECTABLE_ITERABLE(ArrayPageDTO.class, null),
@@ -105,24 +121,47 @@ public final class SimpleDebuggerEventTypes {
 		/** Closes the loading popup. */
 		CLOSE_LOADING_POPUP(null, null);
 
+		/** The class of the payload expected for this event type. */
 		private final Class<?> payloadType;
+		/** The UI event handler associated with this event type, if any. */
 		private final UIEventHandler uiEventHandler;
 
+		/**
+		 * Creates an event type with the specified payload class and UI event handler.
+		 *
+		 * @param payloadType    the expected payload class, or {@code null} if no
+		 *                       payload class is specified
+		 * @param uiEventHandler the handler associated with this event type, or
+		 *                       {@code null} if no handler is associated
+		 */
 		SimpleDebuggerEventType(Class<?> payloadType, UIEventHandler uiEventHandler) {
 			this.payloadType = payloadType;
 			this.uiEventHandler = uiEventHandler;
 		}
 
+		/**
+		 * Returns the class of the payload expected for this event type.
+		 *
+		 * @return the payload class, or {@code null} if none is specified
+		 */
 		public Class<?> getPayloadType() {
 			return payloadType;
 		}
 
+		/**
+		 * Returns the UI event handler associated with this event type.
+		 *
+		 * @return the associated UI event handler, or {@code null} if none is specified
+		 */
 		public UIEventHandler getUiEventHandler() {
 			return uiEventHandler;
 		}
 	}
 	// --- Event groups used for event routing ---
 
+	/**
+	 * Set of event types classified as inspection events.
+	 */
 	private static final EnumSet<SimpleDebuggerEventType> INSPECTION_EVENTS = EnumSet.of(
 			SimpleDebuggerEventType.USER_REQUESTED_COLLECTION_PAGE, SimpleDebuggerEventType.USER_REQUESTED_MAP_PAGE,
 			SimpleDebuggerEventType.USER_CLOSED_INSPECTION_SEANCE,
@@ -135,6 +174,14 @@ public final class SimpleDebuggerEventTypes {
 			SimpleDebuggerEventType.CLOSE_LOADING_POPUP, SimpleDebuggerEventType.USER_CANCELLED_LOADING,
 			SimpleDebuggerEventType.USER_EXAMINES_USER_OBJECT_AT_BREAKPOINT);
 
+	/**
+	 * Determines whether the specified event type belongs to the inspection event
+	 * group.
+	 *
+	 * @param type the event type to check
+	 * @return {@code true} if the event type is classified as an inspection event;
+	 *         {@code false} otherwise
+	 */
 	public static boolean isInspectionEvent(SimpleDebuggerEventType type) {
 		return INSPECTION_EVENTS.contains(type);
 	}

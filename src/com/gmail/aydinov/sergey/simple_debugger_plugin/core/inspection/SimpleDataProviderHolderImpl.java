@@ -7,19 +7,20 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.ui_dto.InnerElementRe
 import com.gmail.aydinov.sergey.simple_debugger_plugin.event.AbstractSimpleDebuggerEvent;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.AbstractUIEvent;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.UIEvent;
+
 /**
  * Provides a holder for a {@link SimpleDataProvider} within an Inspection
  * Seance.
  * <p>
  * The holder forwards element inspection requests directly to the underlying
  * data provider. Requests can be submitted either through
- * {@link #handleElementRequest(InnerElementRepresentationDTO)} or by passing
- * an appropriate UI event to {@link #handleEvent(AbstractSimpleDebuggerEvent)}.
+ * {@link #handleElementRequest(InnerElementRepresentationDTO)} or by passing an
+ * appropriate UI event to {@link #handleEvent(AbstractSimpleDebuggerEvent)}.
  * </p>
  * <p>
- * Unlike pageable data provider holders, this implementation does not
- * create or manage a dedicated worker thread. Its lifecycle control methods
- * do not perform any operations.
+ * Unlike pageable data provider holders, this implementation does not create or
+ * manage a dedicated worker thread. Its lifecycle control methods do not
+ * perform any operations.
  * </p>
  *
  * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
@@ -31,9 +32,10 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.UIEvent;
 public class SimpleDataProviderHolderImpl implements DataProviderHolder {
 	private final SimpleDataProvider simpleDataProvider;
 	private final int inspectionSeanceId;
+
 	/**
-	 * Creates a holder for the specified simple data provider and associates
-	 * it with an Inspection Seance.
+	 * Creates a holder for the specified simple data provider and associates it
+	 * with an Inspection Seance.
 	 *
 	 * @param simpleDataProvider the simple data provider managed by this holder
 	 * @param inspectionSeanceId the identifier of the associated Inspection Seance
@@ -46,18 +48,20 @@ public class SimpleDataProviderHolderImpl implements DataProviderHolder {
 	public long getDataProviderHolderId() {
 		return inspectionSeanceId;
 	}
+
 	/**
 	 * Forwards an element inspection request to the underlying data provider.
 	 *
-	 * @param innerElementRepresentationDTO the representation of the element
-	 *                                       to inspect
+	 * @param innerElementRepresentationDTO the representation of the element to
+	 *                                      inspect
 	 */
 	public void handleElementRequest(InnerElementRepresentationDTO innerElementRepresentationDTO) {
 		simpleDataProvider.handleElementRequest(innerElementRepresentationDTO);
 	}
+
 	/**
-	 * Extracts the element representation from the supplied UI event and
-	 * forwards it to the underlying data provider.
+	 * Extracts the element representation from the supplied UI event and forwards
+	 * it to the underlying data provider.
 	 *
 	 * @param abstractSimpleDebuggerEvent the UI event containing the element
 	 *                                    representation

@@ -86,8 +86,8 @@ public class UserObjectInspectionDataProvider implements SimpleDataProvider {
 		}
 		userObjectPageDTO
 				.setBreadcrumbs(inspectionHandlerContext.getInspectionSeanceCache().groupBreadCrumbsintoPairs());
-		debugEventCollector.collectDebugEvent(new DebugEvent<>(
-				SimpleDebuggerEventType.DISPLAY_PAGE_OF_INSPECTABLE_USER_OBJECT, userObjectPageDTO));
+		debugEventCollector.collectDebugEvent(
+				new DebugEvent<>(SimpleDebuggerEventType.DISPLAY_PAGE_OF_INSPECTABLE_USER_OBJECT, userObjectPageDTO));
 	}
 
 	/**

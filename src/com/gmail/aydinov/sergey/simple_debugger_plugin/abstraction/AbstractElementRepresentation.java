@@ -6,17 +6,17 @@ import java.util.UUID;
 import com.sun.jdi.ObjectReference;
 
 /**
- * Defines the common base representation for elements of the target
- * application at a breakpoint.
+ * Defines the common base representation for elements of the target application
+ * at a breakpoint.
  * <p>
  * Each representation contains:
  * </p>
  * <ul>
- *   <li>a {@link Tag} identifying the element and its parent in the
- *       representation hierarchy;</li>
- *   <li>an optional JDI {@link ObjectReference} to the corresponding
- *       runtime object;</li>
- *   <li>the element's level in the representation hierarchy.</li>
+ * <li>a {@link Tag} identifying the element and its parent in the
+ * representation hierarchy;</li>
+ * <li>an optional JDI {@link ObjectReference} to the corresponding runtime
+ * object;</li>
+ * <li>the element's level in the representation hierarchy.</li>
  * </ul>
  * <p>
  * Concrete subclasses provide the element-specific name through
@@ -26,7 +26,6 @@ import com.sun.jdi.ObjectReference;
  * @since 2.0
  */
 public abstract class AbstractElementRepresentation {
-
 	private final Tag tag;
 	private final ObjectReference objectReference;
 	private final int level;
@@ -34,10 +33,11 @@ public abstract class AbstractElementRepresentation {
 	/**
 	 * Creates an element representation.
 	 *
-	 * @param tag the tag identifying this element and its parent
-	 * @param objectReference the JDI reference to the corresponding runtime
-	 *        object, or {@code null} if the element does not represent an object
-	 * @param level the element's level in the representation hierarchy
+	 * @param tag             the tag identifying this element and its parent
+	 * @param objectReference the JDI reference to the corresponding runtime object,
+	 *                        or {@code null} if the element does not represent an
+	 *                        object
+	 * @param level           the element's level in the representation hierarchy
 	 */
 	protected AbstractElementRepresentation(Tag tag, ObjectReference objectReference, int level) {
 		this.tag = tag;
@@ -55,11 +55,10 @@ public abstract class AbstractElementRepresentation {
 	}
 
 	/**
-	 * Returns the JDI reference to the runtime object represented by this
-	 * element.
+	 * Returns the JDI reference to the runtime object represented by this element.
 	 *
-	 * @return the object reference, or {@code null} if no object reference
-	 *         is associated with this element
+	 * @return the object reference, or {@code null} if no object reference is
+	 *         associated with this element
 	 */
 	public ObjectReference getObjectReference() {
 		return objectReference;
@@ -87,24 +86,22 @@ public abstract class AbstractElementRepresentation {
 	public abstract String getElementName();
 
 	/**
-	 * Identifies an element within the target application's representation
-	 * and establishes its relationship with its parent element.
+	 * Identifies an element within the target application's representation and
+	 * establishes its relationship with its parent element.
 	 * <p>
 	 * Each tag consists of two UUIDs:
 	 * </p>
 	 * <ul>
-	 *   <li>{@code uniqueId} uniquely identifies the element;</li>
-	 *   <li>{@code parentId} identifies the parent element in the
-	 *       representation hierarchy, or is {@code null} for top-level
-	 *       elements.</li>
+	 * <li>{@code uniqueId} uniquely identifies the element;</li>
+	 * <li>{@code parentId} identifies the parent element in the representation
+	 * hierarchy, or is {@code null} for top-level elements.</li>
 	 * </ul>
 	 * <p>
-	 * Two tags are considered equal if both their unique identifiers
-	 * and parent identifiers are equal.
+	 * Two tags are considered equal if both their unique identifiers and parent
+	 * identifiers are equal.
 	 * </p>
 	 */
 	public static final class Tag {
-
 		private final UUID uniqueId;
 		private final UUID parentId;
 
@@ -112,8 +109,8 @@ public abstract class AbstractElementRepresentation {
 		 * Creates a tag for an element in the representation hierarchy.
 		 *
 		 * @param uniqueId the unique identifier of the element
-		 * @param parentId the identifier of its parent element, or {@code null}
-		 *        if the element is at the top level
+		 * @param parentId the identifier of its parent element, or {@code null} if the
+		 *                 element is at the top level
 		 */
 		public Tag(UUID uniqueId, UUID parentId) {
 			this.uniqueId = uniqueId;
@@ -132,8 +129,8 @@ public abstract class AbstractElementRepresentation {
 		/**
 		 * Returns the identifier of the parent element.
 		 *
-		 * @return the parent element's UUID, or {@code null} if this element
-		 *         is at the top level
+		 * @return the parent element's UUID, or {@code null} if this element is at the
+		 *         top level
 		 */
 		public UUID getParentId() {
 			return parentId;

@@ -193,8 +193,8 @@ public class IterableDataProvider implements TerminableDataProvider {
 	 * <p>
 	 * Iteration continues while the current page request is active and stops when
 	 * all elements have been retrieved or the request is terminated. Once the
-	 * iterable has been completely traversed, the provider updates the total
-	 * number of elements and pages.
+	 * iterable has been completely traversed, the provider updates the total number
+	 * of elements and pages.
 	 * </p>
 	 */
 	private void iterateThroughIterable() {

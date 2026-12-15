@@ -1,7 +1,6 @@
 /**
- * Defines interfaces for data providers responsible for retrieving
- * information from the target application through the Java Debug Interface
- * (JDI).
+ * Defines interfaces for data providers responsible for retrieving information
+ * from the target application through the Java Debug Interface (JDI).
  * <p>
  * The package establishes a common contract for data providers and provides
  * specialized interfaces for different data retrieval strategies:
@@ -17,9 +16,9 @@
  * </ul>
  * <p>
  * The package also provides a shared, fair, reentrant lock for synchronizing
- * JDI access throughout the entire debugger. This prevents concurrent
- * data retrieval operations from interfering with one another and helps
- * preserve the stability of the target JVM.
+ * JDI access throughout the entire debugger. This prevents concurrent data
+ * retrieval operations from interfering with one another and helps preserve the
+ * stability of the target JVM.
  * </p>
  *
  * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">

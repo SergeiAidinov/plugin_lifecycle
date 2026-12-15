@@ -329,8 +329,8 @@ public class TargetApplicationRepresentation {
 	/**
 	 * Detaches the debugger from the target virtual machine.
 	 * <p>
-	 * Deletes all breakpoint requests, resumes suspended threads, and disposes
-	 * of the virtual machine connection.
+	 * Deletes all breakpoint requests, resumes suspended threads, and disposes of
+	 * the virtual machine connection.
 	 * </p>
 	 */
 	public void detachDebugger() {

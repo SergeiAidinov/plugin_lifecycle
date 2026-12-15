@@ -48,15 +48,15 @@ public class UserChangedVariableHandler implements UIEventHandler {
 	/**
 	 * Updates a local variable in the specified stack frame.
 	 * <p>
-	 * Searches for a visible variable with the name supplied in the event,
-	 * converts the new value into a JDI value, and assigns it to the variable.
-	 * If no matching variable is found or an exception occurs, the method
-	 * returns without propagating the failure.
+	 * Searches for a visible variable with the name supplied in the event, converts
+	 * the new value into a JDI value, and assigns it to the variable. If no
+	 * matching variable is found or an exception occurs, the method returns without
+	 * propagating the failure.
 	 * </p>
 	 *
-	 * @param userChangedVariableEventDTO the event containing the variable
-	 *                                     name and new value
-	 * @param currentFrame                 the stack frame containing the variable
+	 * @param userChangedVariableEventDTO the event containing the variable name and
+	 *                                    new value
+	 * @param currentFrame                the stack frame containing the variable
 	 */
 	private void updateLocalVariable(UIEvent<UserChangedVariableEventDTO> userChangedVariableEventDTO,
 			StackFrame currentFrame) {

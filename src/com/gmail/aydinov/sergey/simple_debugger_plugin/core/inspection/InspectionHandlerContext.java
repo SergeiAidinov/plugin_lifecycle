@@ -3,6 +3,7 @@ package com.gmail.aydinov.sergey.simple_debugger_plugin.core.inspection;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.core.interfaces.InspectionSeanceCache;
 import com.sun.jdi.StackFrame;
 import com.sun.jdi.event.BreakpointEvent;
+
 /**
  * Provides a handler context for operations within an Inspection Seance.
  * <p>
@@ -11,8 +12,8 @@ import com.sun.jdi.event.BreakpointEvent;
  * Inspection Seance.
  * </p>
  * <p>
- * In addition to providing access to the cache, this context allows handlers
- * to change the current header position in the inspection history.
+ * In addition to providing access to the cache, this context allows handlers to
+ * change the current header position in the inspection history.
  * </p>
  *
  * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
@@ -23,13 +24,14 @@ import com.sun.jdi.event.BreakpointEvent;
  */
 public class InspectionHandlerContext extends DebugHandlerContext {
 	private final InspectionSeanceCache inspectionSeanceCache;
+
 	/**
 	 * Creates an inspection handler context for the specified stack frame,
 	 * breakpoint event, and inspection cache.
 	 *
-	 * @param frame the current stack frame
-	 * @param breakpointEvent the breakpoint event associated with the current
-	 *                        suspension of the target application
+	 * @param frame                 the current stack frame
+	 * @param breakpointEvent       the breakpoint event associated with the current
+	 *                              suspension of the target application
 	 * @param inspectionSeanceCache the cache associated with the Inspection Seance
 	 */
 	public InspectionHandlerContext(StackFrame frame, BreakpointEvent breakpointEvent,
