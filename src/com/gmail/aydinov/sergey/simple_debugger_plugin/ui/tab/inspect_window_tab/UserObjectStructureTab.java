@@ -38,8 +38,24 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.utils.UiUtils;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.window.SimpleDebugerWindowsManager;
 
 /**
- * Displays the object inspector tab with the full set of icons in the Value
- * column.
+ * Provides a user interface for displaying and inspecting the internal
+ * structure of user objects during an Inspection Seance.
+ * <p>
+ * The tab displays object fields and methods in a table, distinguishes element
+ * categories using icons, and supports editing values of elements whose types
+ * are recognized as standard Java types.
+ * </p>
+ * <p>
+ * User interactions that require backend processing, including field value
+ * changes and requests for additional object information, are communicated
+ * through the UI event collector.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 2.0
  */
 public class UserObjectStructureTab implements InspectorTab {
 	private final Composite root;
@@ -51,6 +67,11 @@ public class UserObjectStructureTab implements InspectorTab {
 	private TooltipManager tooltipManager;
 	private InnerElementRepresentationDTO lastInspectedElement;
 
+	/**
+	 * Creates the user object structure tab inside the specified parent composite.
+	 *
+	 * @param parent the parent composite that hosts this tab
+	 */
 	public UserObjectStructureTab(Composite parent) {
 		root = new Composite(parent, SWT.NONE);
 		root.setLayout(new GridLayout(1, false));
@@ -72,11 +93,25 @@ public class UserObjectStructureTab implements InspectorTab {
 		setupHoverInspectionListener();
 	}
 
+	/**
+	 * Returns the root SWT control of this inspector tab.
+	 *
+	 * @return the root composite
+	 */
 	public Composite getControl() {
 		return root;
 	}
-
 	// ================= SHOW =================
+
+	/**
+	 * Displays the supplied user object page if it is a {@link UserObjectPageDTO}.
+	 * <p>
+	 * The object type, object identifier, and represented elements are updated
+	 * asynchronously on the SWT UI thread.
+	 * </p>
+	 *
+	 * @param abstractInspectionDTO the inspection page to display
+	 */
 	public void showPage(AbstractInspectionDTO abstractInspectionDTO) {
 		if (!(abstractInspectionDTO instanceof UserObjectPageDTO dto))
 			return;
@@ -93,6 +128,16 @@ public class UserObjectStructureTab implements InspectorTab {
 		});
 	}
 
+	/**
+	 * Displays a popup containing detailed information about an object received
+	 * from the backend.
+	 * <p>
+	 * The popup is scheduled for display on the SWT UI thread.
+	 * </p>
+	 *
+	 * @param userInstanceDetailsDTO the DTO containing the object's detailed
+	 *                               information
+	 */
 	@Override
 	public void showFieldInfoPopupFromBackend(UserInstanceDetailsDTO userInstanceDetailsDTO) {
 		Display display = root.getDisplay();

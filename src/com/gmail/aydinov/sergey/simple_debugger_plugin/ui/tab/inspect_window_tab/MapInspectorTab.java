@@ -37,6 +37,25 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.UIEvent;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.tooltip_manager.TooltipManager;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.window.SimpleDebugerWindowsManager;
 
+/**
+ * Provides a user interface for displaying and navigating pages of Map entries
+ * during an Inspection Seance.
+ * <p>
+ * Each table row represents a map entry and displays its key and associated
+ * value in separate columns. The tab supports page navigation and interactive
+ * inspection of nested user objects, maps, and collections.
+ * </p>
+ * <p>
+ * Hovering over entries displays contextual tooltips, while user actions
+ * requiring backend processing are communicated through the UI event collector.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 2.0
+ */
 public class MapInspectorTab implements InspectorTab {
 	private Label mapNameLabel;
 	private Label mapTypeLabel;
@@ -56,6 +75,11 @@ public class MapInspectorTab implements InspectorTab {
 	private int totalPages = -1;
 	// ================= UI =================
 
+	/**
+	 * Creates the map inspector tab inside the specified parent composite.
+	 *
+	 * @param parent the parent composite that hosts this tab
+	 */
 	public MapInspectorTab(Composite parent) {
 		root = new Composite(parent, SWT.NONE);
 		root.setLayout(new GridLayout(1, false));
@@ -227,8 +251,14 @@ public class MapInspectorTab implements InspectorTab {
 	}
 
 	/**
-	 * Called after detailed information about an object is received from the
-	 * backend.
+	 * Displays a popup containing detailed information about an object received
+	 * from the backend.
+	 * <p>
+	 * The popup is scheduled for display on the SWT UI thread.
+	 * </p>
+	 *
+	 * @param userInstanceDetailsDTO the DTO containing the object's detailed
+	 *                               information
 	 */
 	@Override
 	public void showFieldInfoPopupFromBackend(UserInstanceDetailsDTO userInstanceDetailsDTO) {
@@ -300,11 +330,25 @@ public class MapInspectorTab implements InspectorTab {
 	}
 	// ================= REQUIRED INTERFACE =================
 
+	/**
+	 * Returns the root SWT control of this inspector tab.
+	 *
+	 * @return the root composite
+	 */
 	@Override
 	public Composite getControl() {
 		return root;
 	}
 
+	/**
+	 * Displays the supplied map page if it is a {@link MapPageDTO}.
+	 * <p>
+	 * The map metadata and key-value entries are updated asynchronously on the SWT
+	 * UI thread.
+	 * </p>
+	 *
+	 * @param dto the inspection page to display
+	 */
 	@SuppressWarnings("unchecked")
 	@Override
 	public void showPage(AbstractInspectionDTO dto) {

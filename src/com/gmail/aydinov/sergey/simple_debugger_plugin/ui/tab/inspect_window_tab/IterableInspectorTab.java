@@ -40,6 +40,26 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.tooltip_manager.Toolti
 import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.utils.UiUtils;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.window.SimpleDebugerWindowsManager;
 
+/**
+ * Provides a user interface for displaying and navigating pages of iterable
+ * collections during an Inspection Seance.
+ * <p>
+ * The tab displays collection metadata and indexed elements in a table,
+ * supports page navigation, and provides interactive access to nested user
+ * objects and maps. It also displays tooltips and popups containing additional
+ * information about inspected elements.
+ * </p>
+ * <p>
+ * User interactions that require backend processing are communicated through
+ * the UI event collector.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 2.0
+ */
 public class IterableInspectorTab implements InspectorTab {
 	private final UiEventCollector uiEventCollector = SimpleDebuggerEventCollector.instance();
 	private final Composite root;
@@ -61,6 +81,11 @@ public class IterableInspectorTab implements InspectorTab {
 	private ArrayPageDTO inspectableCollection;
 	private int currentPage = 0;
 
+	/**
+	 * Creates the collection inspector tab inside the specified parent composite.
+	 *
+	 * @param parent the parent composite that hosts this tab
+	 */
 	public IterableInspectorTab(Composite parent) {
 		root = new Composite(parent, SWT.NONE);
 		root.setLayout(new GridLayout(1, false));
@@ -297,11 +322,25 @@ public class IterableInspectorTab implements InspectorTab {
 		requestPage(pageNumber);
 	}
 
+	/**
+	 * Returns the root SWT control of this inspector tab.
+	 *
+	 * @return the root composite
+	 */
 	@Override
 	public Composite getControl() {
 		return root;
 	}
 
+	/**
+	 * Displays the supplied collection page if it is an {@link ArrayPageDTO}.
+	 * <p>
+	 * The collection metadata and entries are updated asynchronously on the SWT UI
+	 * thread.
+	 * </p>
+	 *
+	 * @param abstractInspectionDTO the inspection page to display
+	 */
 	@Override
 	public void showPage(AbstractInspectionDTO abstractInspectionDTO) {
 		if (!(abstractInspectionDTO instanceof ArrayPageDTO page))
@@ -326,6 +365,16 @@ public class IterableInspectorTab implements InspectorTab {
 		});
 	}
 
+	/**
+	 * Displays a popup containing detailed information about an object received
+	 * from the backend.
+	 * <p>
+	 * The popup is scheduled for display on the SWT UI thread.
+	 * </p>
+	 *
+	 * @param userInstanceInspectionDTO the DTO containing the object's detailed
+	 *                                  information
+	 */
 	@Override
 	public void showFieldInfoPopupFromBackend(UserInstanceDetailsDTO userInstanceInspectionDTO) {
 		if (userInstanceInspectionDTO == null)
