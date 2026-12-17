@@ -49,3 +49,6 @@ logs/
 # Virtual environments
 venv/
 env/doc/
+
+#JavaDoc
+doc/
