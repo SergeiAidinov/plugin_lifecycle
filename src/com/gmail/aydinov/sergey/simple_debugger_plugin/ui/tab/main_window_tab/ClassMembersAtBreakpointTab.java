@@ -41,8 +41,26 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.utils.UiUtils;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.window.SimpleDebugerWindowsManager;
 
 /**
- * Displays fields, methods, and variables at a breakpoint, with primitive value
- * editing and UI event generation.
+ * Displays the fields, methods, and local variables of an object at a
+ * breakpoint in the main debugger window.
+ * <p>
+ * This tab presents the object's members in a hierarchical table, including
+ * their names, types, values, and additional information. It supports editing
+ * values of standard Java types, requesting additional information about
+ * user-defined objects, and opening dedicated inspection pages for maps and
+ * collections.
+ * </p>
+ * <p>
+ * User interactions that require backend processing are communicated through UI
+ * events. Updates to the table and tooltip operations are scheduled on the SWT
+ * UI thread.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 1.0
  */
 public class ClassMembersAtBreakpointTab {
 	private final Composite root;
@@ -55,6 +73,15 @@ public class ClassMembersAtBreakpointTab {
 	private static final String LAST = "└── ";
 	private TooltipManager tooltipManager;
 
+	/**
+	 * Creates the tab displaying an object's members at a breakpoint.
+	 * <p>
+	 * Initializes the root composite, table viewer, columns, tooltips, and
+	 * listeners responsible for handling user interactions.
+	 * </p>
+	 *
+	 * @param parent the parent composite that hosts this tab
+	 */
 	public ClassMembersAtBreakpointTab(Composite parent) {
 		root = new Composite(parent, SWT.NONE);
 		root.setLayout(new GridLayout(1, false));
@@ -97,6 +124,18 @@ public class ClassMembersAtBreakpointTab {
 		return false;
 	}
 
+	/**
+	 * Displays the object's fields, methods, and local variables in the table.
+	 * <p>
+	 * Organizes the supplied elements hierarchically: fields are displayed first,
+	 * followed by methods and their local variables. Elements at each level are
+	 * sorted alphabetically by name. The resulting table input is updated
+	 * asynchronously on the SWT UI thread.
+	 * </p>
+	 *
+	 * @param dto the data transfer object containing the top-level element and its
+	 *            subordinate elements
+	 */
 	public void showInnerElementsInTable(DebugWindowDataDTO dto) {
 		if (dto == null || dto.getTopElementsWithSubordinates().isEmpty())
 			return;
@@ -155,6 +194,16 @@ public class ClassMembersAtBreakpointTab {
 		}
 	}
 
+	/**
+	 * Displays a tooltip containing additional information about a user object.
+	 * <p>
+	 * Schedules the tooltip display on the SWT UI thread and positions it at the
+	 * current cursor location.
+	 * </p>
+	 *
+	 * @param userInstanceInspectionDTO the DTO containing the user object's
+	 *                                  inspection details
+	 */
 	public void showFieldInfoPopupFromBackend(UserInstanceDetailsDTO userInstanceInspectionDTO) {
 		Display display = root.getDisplay();
 		display.asyncExec(() -> {
@@ -165,6 +214,11 @@ public class ClassMembersAtBreakpointTab {
 		});
 	}
 
+	/**
+	 * Returns the root composite of this tab.
+	 *
+	 * @return the root composite containing the tab's user interface
+	 */
 	public Composite getControl() {
 		return root;
 	}

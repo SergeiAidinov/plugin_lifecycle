@@ -1,3 +1,4 @@
+
 package com.gmail.aydinov.sergey.simple_debugger_plugin.ui.tab.main_window_tab;
 
 import java.util.List;
@@ -13,11 +14,22 @@ import org.eclipse.swt.widgets.TableItem;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.MethodCallInStackDTO;
 
 /**
- * Manages the "Stack" tab in the debugger UI, showing the current call stack.
+ * Provides the Stack tab in the main debugger window.
  * <p>
- * Author: Sergei Aidinov <br>
- * Email: <a href="mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
+ * This component displays the current call stack in a table. Each row
+ * represents a stack frame and contains the corresponding class and method
+ * names, as well as source information.
  * </p>
+ * <p>
+ * The displayed stack frames can be updated using data supplied by the
+ * debugger backend.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 1.0
  */
 public class StackTabContent {
 	/** Root composite for this tab */
@@ -26,9 +38,13 @@ public class StackTabContent {
 	private final Table table;
 
 	/**
-	 * Constructs a StackTabContent attached to a parent composite.
+	 * Creates the Stack tab inside the specified parent composite.
+	 * <p>
+	 * Initializes the root composite and the table with columns for stack
+	 * frames and their source information.
+	 * </p>
 	 *
-	 * @param parent the parent composite
+	 * @param parent the parent composite that hosts this tab
 	 */
 	public StackTabContent(Composite parent) {
 		root = new Composite(parent, SWT.NONE);
@@ -45,7 +61,7 @@ public class StackTabContent {
 	}
 
 	/**
-	 * Returns the root composite containing this tab's controls.
+	 * Returns the root composite containing this tab's user interface.
 	 *
 	 * @return the root composite
 	 */
@@ -54,9 +70,15 @@ public class StackTabContent {
 	}
 
 	/**
-	 * Updates the stack table. Each element in the list represents a stack frame.
+	 * Updates the call stack displayed in the table.
+	 * <p>
+	 * Replaces the existing table contents with the supplied stack frames.
+	 * Each frame is represented by its class name, method name, and source
+	 * information. Does nothing if the table has been disposed or the
+	 * supplied list is {@code null}.
+	 * </p>
 	 *
-	 * @param stackFrames list of MethodCallInStack objects
+	 * @param stackFrames the list of stack frames to display
 	 */
 	public void updateStack(List<MethodCallInStackDTO> stackFrames) {
 		if (table.isDisposed() || Objects.isNull(stackFrames))

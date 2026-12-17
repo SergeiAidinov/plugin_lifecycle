@@ -25,6 +25,25 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.ui_dto.InnerElementRe
 import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.tooltip_manager.TooltipManager;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.utils.UiUtils;
 
+/**
+ * Displays the execution context of the debugged application in the main
+ * debugger window.
+ * <p>
+ * This tab presents context elements in a hierarchical table with lazy content
+ * loading. It displays element names and types and provides tooltips with
+ * additional type information.
+ * </p>
+ * <p>
+ * The table content is populated from debug window data and updated
+ * asynchronously on the SWT UI thread.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 1.0
+ */
 public class ContextTab {
 	private final Composite root;
 	private final TableViewer viewer;
@@ -32,6 +51,15 @@ public class ContextTab {
 	private TooltipManager tooltipManager;
 	private List<InnerElementRepresentationDTO> flatList;
 
+	/**
+	 * Creates the context tab inside the specified parent composite.
+	 * <p>
+	 * Initializes the table viewer, its columns, the lazy content provider, and the
+	 * tooltip manager.
+	 * </p>
+	 *
+	 * @param parent the parent composite that hosts this tab
+	 */
 	public ContextTab(Composite parent) {
 		root = new Composite(parent, SWT.NONE);
 		root.setLayout(new GridLayout(1, false));
@@ -148,6 +176,16 @@ public class ContextTab {
 	// Data
 	// =========================================================
 
+	/**
+	 * Displays the context elements supplied by the debug window data.
+	 * <p>
+	 * Builds a hierarchical list from the top-level elements and their subordinate
+	 * elements, then updates the table asynchronously on the SWT UI thread.
+	 * </p>
+	 *
+	 * @param dto the data transfer object containing the top-level elements and
+	 *            their subordinate elements
+	 */
 	public void showElementsFromDebugWindowData(DebugWindowDataDTO dto) {
 		if (dto == null || dto.getTopElementsWithSubordinates() == null
 				|| dto.getTopElementsWithSubordinates().isEmpty())
@@ -189,6 +227,11 @@ public class ContextTab {
 	}
 	// =========================================================
 
+	/**
+	 * Returns the root composite containing this tab's user interface.
+	 *
+	 * @return the root composite
+	 */
 	public Composite getControl() {
 		return root;
 	}

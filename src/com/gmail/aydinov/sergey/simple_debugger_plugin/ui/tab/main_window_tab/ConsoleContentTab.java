@@ -6,20 +6,26 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Text;
 
 /**
- * UI component for the Console tab in the debugger window. Displays text output
- * from the debugger and allows appending or clearing lines.
+ * Provides the console content displayed in the debugger window.
  * <p>
- * Author: Sergei Aidinov <br>
- * Email: <a href="mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
+ * This component displays text output in a read-only SWT text control and
+ * provides operations for appending lines and clearing the console contents.
  * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 1.0
  */
 public class ConsoleContentTab {
 	private final Text consoleText;
 
 	/**
-	 * Constructs the console tab content.
-	 * 
-	 * @param parent the parent composite in which the console text will be created
+	 * Creates the console content inside the specified parent composite.
+	 *
+	 * @param parent the parent composite in which the console text control will be
+	 *               created
 	 */
 	public ConsoleContentTab(Composite parent) {
 		consoleText = new Text(parent, SWT.MULTI | SWT.V_SCROLL | SWT.H_SCROLL | SWT.READ_ONLY);
@@ -27,19 +33,21 @@ public class ConsoleContentTab {
 	}
 
 	/**
-	 * Returns the underlying SWT control for adding to the tab folder.
-	 * 
-	 * @return the Text control representing the console
+	 * Returns the SWT text control used to display console output.
+	 *
+	 * @return the text control representing the console
 	 */
 	public Text getControl() {
 		return consoleText;
 	}
 
 	/**
-	 * Appends a line of text to the console. Automatically adds a newline
-	 * character. Safe to call even if the control has been disposed.
-	 * 
-	 * @param line the line of text to append
+	 * Appends a line of text to the console, followed by a newline character.
+	 * <p>
+	 * Does nothing if the underlying text control has already been disposed.
+	 * </p>
+	 *
+	 * @param line the text to append
 	 */
 	public void appendLine(String line) {
 		if (consoleText.isDisposed())
@@ -48,8 +56,10 @@ public class ConsoleContentTab {
 	}
 
 	/**
-	 * Clears all text from the console. Safe to call even if the control has been
-	 * disposed.
+	 * Clears all text from the console.
+	 * <p>
+	 * Does nothing if the underlying text control has already been disposed.
+	 * </p>
 	 */
 	public void clear() {
 		if (consoleText.isDisposed())
