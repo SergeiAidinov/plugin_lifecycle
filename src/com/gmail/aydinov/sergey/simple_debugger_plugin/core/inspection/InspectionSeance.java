@@ -21,11 +21,14 @@ import com.sun.jdi.event.BreakpointEvent;
 
 /**
  * Manages the lifecycle of an Inspection Seance.
+ *
  * <p>
  * An Inspection Seance is started through
  * {@link #startInspectionSeanceForAnchorElement(AbstractUIEvent, StackFrame, BreakpointEvent)}.
- * The method prevents concurrent Inspection Seances from being started.
+ * The method uses an atomic guard to prevent concurrent Inspection Seances from
+ * being started.
  * </p>
+ *
  * <p>
  * The seance processes UI events in a dedicated thread. Its processing
  * procedure first handles the initial UI event that triggered the inspection,
@@ -33,11 +36,15 @@ import com.sun.jdi.event.BreakpointEvent;
  * Only events associated with the Inspection Seance are processed; other events
  * are intentionally ignored.
  * </p>
+ *
  * <p>
- * The calling thread waits for the inspection thread to finish. When the
- * Inspection Seance is closed, the class restores the resume button state,
- * stops active pageable data providers, clears the inspection cache, and
- * releases the execution lock to allow another Inspection Seance to start.
+ * The calling thread waits for the inspection thread to finish. If the waiting
+ * thread is interrupted, the waiting operation terminates and cleanup proceeds
+ * even if the inspection thread is still running. Cleanup restores the resume
+ * button state, stops active pageable data providers, clears the inspection
+ * cache and breadcrumb history, and releases the guard that prevents another
+ * Inspection Seance from starting. It does not guarantee that the inspection
+ * thread has terminated when cleanup is performed.
  * </p>
  *
  * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
@@ -68,21 +75,29 @@ public class InspectionSeance {
 	}
 
 	/**
-	 * Starts an Inspection Seance for the specified anchor element.
+	 * Attempts to start an Inspection Seance for the specified anchor element.
+	 *
 	 * <p>
 	 * Only one Inspection Seance can be active at a time. If another seance has
-	 * already been started, the method returns immediately without creating a new
-	 * instance.
+	 * already acquired the execution guard, the method returns immediately without
+	 * creating a new instance.
 	 * </p>
 	 *
-	 * @param abstractSimpleDebuggerUIEvent the initial UI event that triggers the
-	 *                                      Inspection Seance
+	 * <p>
+	 * The initial UI event must not be {@code null}. If it is {@code null}, the
+	 * constructor returns without starting the inspection procedure, even though
+	 * this method returns {@code true}.
+	 * </p>
+	 *
+	 * @param abstractSimpleDebuggerUIEvent the non-null initial UI event that
+	 *                                      triggers the Inspection Seance
 	 * @param currentFrame                  the stack frame associated with the
 	 *                                      current breakpoint
 	 * @param breakpointEvent               the breakpoint event associated with the
 	 *                                      inspection
-	 * @return {@code true} if the Inspection Seance was started; {@code false} if
-	 *         another seance was already started
+	 * @return {@code true} if this invocation acquired the execution guard and
+	 *         attempted to create an Inspection Seance; {@code false} if another
+	 *         seance had already acquired the guard
 	 */
 	public static boolean startInspectionSeanceForAnchorElement(AbstractUIEvent abstractSimpleDebuggerUIEvent,
 			StackFrame currentFrame, BreakpointEvent breakpointEvent) {
@@ -95,10 +110,18 @@ public class InspectionSeance {
 	/**
 	 * Runs the inspection procedure in a dedicated thread and waits for it to
 	 * complete.
+	 *
 	 * <p>
-	 * After the inspection thread terminates, restores the resume button state,
-	 * stops active pageable data providers, clears the inspection cache and
-	 * breadcrumb history, and allows a new Inspection Seance to be started.
+	 * After the inspection thread terminates, or if waiting for it is interrupted,
+	 * restores the resume button state, stops active pageable data providers,
+	 * clears the inspection cache and breadcrumb history, and releases the
+	 * execution guard to allow another Inspection Seance to be started.
+	 * </p>
+	 *
+	 * <p>
+	 * If the calling thread is interrupted while waiting, cleanup proceeds without
+	 * guaranteeing that the inspection thread has terminated. The inspection thread
+	 * is not explicitly interrupted by this method.
 	 * </p>
 	 */
 	private void startInspectionProcedure() {

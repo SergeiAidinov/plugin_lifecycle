@@ -51,12 +51,19 @@ import com.sun.jdi.event.Event;
 
 /**
  * Implementation of a debug session that processes JDI events, handles
- * breakpoints, updates UI, and allows variable/field modification and method
- * invocation in the target application.
+ * breakpoints, captures snapshots of the target application, and updates
+ * the debugger UI in response to breakpoint and user interface events.
+ *
  * <p>
- * Author: Sergei Aidinov <br>
- * Email: <a href="mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
+ * The debug session coordinates breakpoint processing and delegates
+ * inspection-related operations to {@link InspectionSeance}.
  * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 1.0
  */
 public class DebugSessionImpl implements DebugSession {
 	private final Event event;
