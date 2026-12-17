@@ -14,6 +14,8 @@ import java.util.stream.Collectors;
  * Author: Sergei Aidinov <br>
  * Email: <a href="mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
  * </p>
+ *
+ * @since 1.0
  */
 public class DebugConfiguration {
 	private String mainClassName;
@@ -44,26 +46,57 @@ public class DebugConfiguration {
 		this.additionalClasspath = List.copyOf(additionalClasspath);
 	}
 
+	/**
+	 * Returns the fully qualified name of the application's main class.
+	 *
+	 * @return the main class name
+	 */
 	public String getMainClassName() {
 		return mainClassName;
 	}
 
+	/**
+	 * Returns the port used for the debugger connection.
+	 *
+	 * @return the debugger port
+	 */
 	public int getPort() {
 		return port;
 	}
 
+	/**
+	 * Returns the root package of the target application.
+	 *
+	 * @return the target root package, or {@code null} if it has not been set
+	 */
 	public String getTargetRootPackage() {
 		return targetRootPackage;
 	}
 
+	/**
+	 * Returns the working directory of the target application.
+	 *
+	 * @return the working directory path
+	 */
 	public Path getWorkingDirectory() {
 		return workingDirectory;
 	}
 
+	/**
+	 * Returns the folder containing the compiled application classes.
+	 *
+	 * @return the output folder path
+	 */
 	public Path getOutputFolder() {
 		return outputFolder;
 	}
 
+	/**
+	 * Returns the additional classpath entries used when launching the target
+	 * application.
+	 *
+	 * @return an unmodifiable list of additional classpath paths
+	 */
 	public List<Path> getAdditionalClasspath() {
 		return additionalClasspath;
 	}
@@ -127,18 +160,38 @@ public class DebugConfiguration {
 				.collect(Collectors.joining(" "));
 	}
 
+	/**
+	 * Replaces the current VM options with the specified options.
+	 *
+	 * @param options the new VM options
+	 */
 	public void setvirtualMachineOptions(String[] options) {
 		this.virtualMachineOptions = List.of(options);
 	}
 
+	/**
+	 * Sets the port used for the debugger connection.
+	 *
+	 * @param port the debugger port
+	 */
 	public void setPort(int port) {
 		this.port = port;
 	}
 
+	/**
+	 * Sets the root package of the target application.
+	 *
+	 * @param targetRootPackage the target application's root package
+	 */
 	public void setTargetRootPackage(String targetRootPackage) {
 		this.targetRootPackage = targetRootPackage;
 	}
 
+	/**
+	 * Sets the fully qualified name of the application's main class.
+	 *
+	 * @param mainClassName the main class name
+	 */
 	public void setMainClassName(String mainClassName) {
 		this.mainClassName = mainClassName;
 	}

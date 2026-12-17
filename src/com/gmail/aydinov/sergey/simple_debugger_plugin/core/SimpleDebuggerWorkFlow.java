@@ -75,10 +75,10 @@ import com.sun.jdi.request.EventRequestManager;
  * {@link DebuggerContext.SimpleDebuggerStatus}.
  * </p>
  *
- * @author Sergei Aidinov <br>
- *         Email: <a href=
- *         "mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
- *         </p>
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
  * @see DebugSession
  * @see TargetVirtualMachineRepresentation
  * @see TargetApplicationRepresentation

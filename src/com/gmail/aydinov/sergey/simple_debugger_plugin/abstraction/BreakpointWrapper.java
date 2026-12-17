@@ -45,6 +45,11 @@ public class BreakpointWrapper {
 		this.breakpointRequest = breakpointRequest;
 	}
 
+	/**
+	 * Returns the Eclipse breakpoint wrapped by this object.
+	 *
+	 * @return the wrapped Eclipse breakpoint
+	 */
 	public IBreakpoint getBreakpoint() {
 		return breakpoint;
 	}
@@ -108,6 +113,9 @@ public class BreakpointWrapper {
 
 	/**
 	 * Returns a pretty-printed multi-line string for debugging.
+	 *
+	 * @return a multi-line string containing the breakpoint wrapper's source
+	 *         location and associated breakpoint objects
 	 */
 	public String prettyPrint() {
 		StringBuilder sb = new StringBuilder();

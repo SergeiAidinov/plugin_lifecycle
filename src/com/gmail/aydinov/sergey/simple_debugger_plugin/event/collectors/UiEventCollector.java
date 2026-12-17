@@ -27,7 +27,6 @@ public interface UiEventCollector {
 	 * empty, this method may return null or wait, depending on implementation.
 	 *
 	 * @return the next UI event, or null if none is available
-	 * @throws InterruptedException if the operation is interrupted while waiting
 	 */
 	AbstractUIEvent pollUiEvent();
 

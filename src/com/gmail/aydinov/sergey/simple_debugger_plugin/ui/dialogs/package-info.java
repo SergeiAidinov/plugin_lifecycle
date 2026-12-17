@@ -6,12 +6,10 @@
  * within the debugger interface.
  * </p>
  *
- * <p>
- * Author: Sergei Aidinov <sergey.aydinov@gmail.com><br>
- * LinkedIn: <a href=
- * "https://www.linkedin.com/in/sergei-aidinov/">https://www.linkedin.com/in/sergei-aidinov/</a>
- * </p>
- *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
  * @since 1.0
  */
 package com.gmail.aydinov.sergey.simple_debugger_plugin.ui.dialogs;

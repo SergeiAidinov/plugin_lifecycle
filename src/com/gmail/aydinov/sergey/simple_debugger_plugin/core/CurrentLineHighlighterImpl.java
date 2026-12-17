@@ -41,10 +41,16 @@ import com.sun.jdi.ReferenceType;
  * Author: Sergei Aidinov <br>
  * Email: <a href="mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
  * </p>
+ *
+ * @since 1.0
  */
 public class CurrentLineHighlighterImpl implements CurrentLineHighlighter {
 	private static final String ANNOTATION_TYPE = "com.gmail.aydinov.sergey.simple_debugger_plugin.currentLine";
 
+	/**
+	 * Creates a highlighter for marking the current execution line in an Eclipse
+	 * text editor.
+	 */
 	public CurrentLineHighlighterImpl() {
 	}
 
@@ -74,6 +80,12 @@ public class CurrentLineHighlighterImpl implements CurrentLineHighlighter {
 		});
 	}
 
+	/**
+	 * Highlights the specified line in the given Eclipse text editor.
+	 *
+	 * @param editor     the text editor in which the line should be highlighted
+	 * @param lineNumber the zero-based line number to highlight
+	 */
 	@Override
 	public void highlight(ITextEditor editor, int lineNumber) {
 		IAnnotationModel model = getAnnotationModel(editor);
@@ -91,6 +103,11 @@ public class CurrentLineHighlighterImpl implements CurrentLineHighlighter {
 		}
 	}
 
+	/**
+	 * Removes the current execution-line highlight from the given text editor.
+	 *
+	 * @param editor the text editor from which the highlight should be removed
+	 */
 	@Override
 	public void clearHighlight(ITextEditor editor) {
 		clearPreviousHighlight(editor);
@@ -137,6 +154,19 @@ public class CurrentLineHighlighterImpl implements CurrentLineHighlighter {
 		throw new IllegalStateException("Opened editor is not a text editor");
 	}
 
+	/**
+	 * Finds the Eclipse workspace file corresponding to the source location of the
+	 * specified JDI location.
+	 *
+	 * <p>
+	 * Searches open Java projects in the workspace for the compilation unit
+	 * corresponding to the declaring type of the location.
+	 * </p>
+	 *
+	 * @param location the JDI location whose source file should be found
+	 * @return the corresponding workspace file, or {@code null} if no matching file
+	 *         is found
+	 */
 	public IFile findIFileForLocation(Location location) {
 		ReferenceType referenceType = location.declaringType();
 		if (Objects.isNull(referenceType)) {

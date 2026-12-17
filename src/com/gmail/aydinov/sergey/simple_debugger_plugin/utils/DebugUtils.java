@@ -58,17 +58,39 @@ import com.sun.jdi.VirtualMachine;
 import com.sun.jdi.event.BreakpointEvent;
 
 /**
- * Utility class for JDI (Java Debug Interface) operations
+ * Provides utility methods for debugger operations and data processing.
  * <p>
- * Author: Sergei Aidinov <br>
- * Email: <a href="mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
+ * This class contains helper methods for interacting with JDI objects,
+ * retrieving information about stack frames, fields and local variables,
+ * inspecting collections and maps, converting values, and building
+ * representations of debugging data.
  * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 1.0
  */
 public class DebugUtils {
+	/** Placeholder used when type information is unavailable. */
 	public static final String N_A = "[N/A]";
+	/** Default number of elements retrieved per page. */
 	public static final int PAGE_SIZE = 20;
+	/** Indentation string used when building textual descriptions. */
 	public static final String GAP = "  ";
 
+	/**
+	 * Creates a JDI value from the supplied string for a local variable. Supports
+	 * primitive types and {@code java.lang.String}.
+	 *
+	 * @param virtualMachine the target application's virtual machine
+	 * @param localVariable  the local variable whose type determines the resulting
+	 *                       value
+	 * @param sourceString   the textual representation of the value
+	 * @return the corresponding JDI value
+	 * @throws IllegalArgumentException if the variable type is unsupported
+	 */
 	public static Value createJdiValueFromString(VirtualMachine virtualMachine, LocalVariable localVariable,
 			String sourceString) {
 		String type = localVariable.typeName();
@@ -103,6 +125,7 @@ public class DebugUtils {
 	 * @param varType         Variable type (LocalVariable.type() or Field.type())
 	 * @param textValue       String value from UI
 	 * @param threadReference Thread where boxed objects are created
+	 * @return the JDI value created from the supplied text
 	 */
 	public static Value createJdiObjectFromString(VirtualMachine virtualMachine, Type varType, String textValue,
 			ThreadReference threadReference) {
@@ -207,30 +230,32 @@ public class DebugUtils {
 		}
 		throw new RuntimeException("No suitable constructor found for boxed type: " + classType.name());
 	}
-	/**
-	 * Converts {@code Map<Field, Value>} to {@code List<VariableDTO>}.
-	 *
-	 * @param fields the map of fields and their values
-	 * @return list of VariableDTO representing fields
-	 */
-	/**
-	 * Converts {@code Map<LocalVariable, Value>} to {@code List<VariableDTO>}.
-	 *
-	 * @param locals the map of local variables and their values
-	 * @return list of VariableDTO representing local variables
-	 */
-//
-//				entry.getKey().typeName(), valueToString(entry.getValue()), FieldOrVariableType.VARIABLE))
 
 	/**
-	 * Converts Value to string safely handling null
+	 * Converts a JDI value into its string representation.
+	 *
+	 * <p>
+	 * Returns {@code "null"} if the supplied value is {@code null}; otherwise,
+	 * delegates to the value's {@link Value#toString()} method.
+	 * </p>
+	 *
+	 * @param value the JDI value to convert
+	 * @return the string representation of the value, or {@code "null"} if the
+	 *         supplied value is {@code null}
 	 */
 	public static String valueToString(Value value) {
 		return Objects.isNull(value) ? "null" : value.toString();
 	}
 
 	/**
-	 * Converts argumentsText to a list of JDI values for method invocation
+	 * Converts the textual arguments supplied for a method invocation into a list
+	 * of corresponding JDI values.
+	 *
+	 * @param virtualMachine            the virtual machine in which the method is
+	 *                                  invoked
+	 * @param userInvokedMethodEventDTO the event containing the method invocation
+	 *                                  data and argument text
+	 * @return the parsed method arguments as JDI values
 	 */
 	// Reserved for method invocation feature planned for version 3.
 	public static List<Value> parseArguments(VirtualMachine virtualMachine,
@@ -310,6 +335,14 @@ public class DebugUtils {
 		}
 	}
 
+	/**
+	 * Retrieves the current call stack of the specified thread and converts its
+	 * frames into method call DTOs.
+	 *
+	 * @param threadReference the thread whose stack is to be retrieved
+	 * @return the list of method call DTOs, ordered from the oldest call to the
+	 *         newest; contains an error entry if the stack cannot be retrieved
+	 */
 	public static List<MethodCallInStackDTO> compileStackInfo(ThreadReference threadReference) {
 		List<StackFrame> frames = Collections.emptyList();
 		List<MethodCallInStackDTO> calls = new ArrayList<>();
@@ -347,6 +380,14 @@ public class DebugUtils {
 		return calls;
 	}
 
+	/**
+	 * Retrieves the instance fields and their current values from the specified
+	 * stack frame's {@code this} object.
+	 *
+	 * @param frame the stack frame to inspect
+	 * @return a map of instance fields and their values, or an empty map if the
+	 *         frame has no {@code this} object or the values cannot be retrieved
+	 */
 	public static Map<Field, Value> compileFields(StackFrame frame) {
 		Map<Field, Value> fields = Collections.emptyMap();
 		try {
@@ -358,6 +399,14 @@ public class DebugUtils {
 		return fields;
 	}
 
+	/**
+	 * Retrieves the visible local variables and their current values from the
+	 * specified stack frame.
+	 *
+	 * @param frame the stack frame to inspect
+	 * @return a map of local variables and their values, or an empty map if the
+	 *         required debug information is unavailable
+	 */
 	public static Map<LocalVariable, Value> compileLocalVariables(StackFrame frame) {
 		Map<LocalVariable, Value> localVariables = Collections.emptyMap();
 		try {
@@ -372,17 +421,26 @@ public class DebugUtils {
 	}
 
 	/**
-	 * Determines if the DTO can be inspected (non-primitive, non-String, non-null)
+	 * Determines whether the specified object is a Java collection or map.
+	 *
+	 * @param object the object to examine
+	 * @return {@code true} if the object is a {@link Collection} or {@link Map};
+	 *         {@code false} otherwise
 	 */
-//
-//		case "int", "long", "double", "float", "boolean", "byte", "short", "char":
-//
 	public static boolean isStandardJavaCollection(Object object) {
 		if (Objects.isNull(object))
 			return false;
 		return object instanceof java.util.Collection || object instanceof java.util.Map;
 	}
 
+	/**
+	 * Determines the universal element type corresponding to the supplied JDI
+	 * element.
+	 *
+	 * @param jdiElement the JDI element to examine
+	 * @return the corresponding universal element type, {@code UNKNOWN} for
+	 *         unsupported elements, or {@code null} if the argument is {@code null}
+	 */
 	public static UniversalElementRepresentation.UniversalElementType determineUniversalElementType(Object jdiElement) {
 		if (jdiElement == null) {
 			return null;
@@ -412,6 +470,14 @@ public class DebugUtils {
 		return UniversalElementRepresentation.UniversalElementType.UNKNOWN;
 	}
 
+	/**
+	 * Extracts a simple class name from a fully qualified class name. For nested
+	 * classes, returns the portion following the last {@code $} character.
+	 *
+	 * @param fullQualifiedName the fully qualified class name
+	 * @return the extracted simple name, or an empty string for {@code null} or
+	 *         blank input
+	 */
 	public static String extractSimpleName(String fullQualifiedName) {
 		if (fullQualifiedName == null || fullQualifiedName.isBlank()) {
 			return "";
@@ -426,6 +492,14 @@ public class DebugUtils {
 		return name;
 	}
 
+	/**
+	 * Determines the value category of the supplied JDI value. Distinguishes
+	 * primitive values, arrays, strings, wrapper objects, maps, collections, user
+	 * objects, and null values.
+	 *
+	 * @param value the JDI value to classify
+	 * @return the corresponding value category
+	 */
 	public static ValueCategory determineValueCategory(Value value) {
 		if (value == null) {
 			return ValueCategory.NULL;
@@ -471,6 +545,15 @@ public class DebugUtils {
 		return ValueCategory.USER_OBJECT;
 	}
 
+	/**
+	 * Converts a JDI value into a readable string representation. Strings are
+	 * returned as their actual contents, while object references use their default
+	 * JDI representation.
+	 *
+	 * @param value the value to convert
+	 * @return the readable representation, {@code "null"} for a null value, or
+	 *         {@code "<error>"} if conversion fails
+	 */
 	public static String getLocalVariableValueAsString(Value value) {
 		try {
 			if (value == null)
@@ -493,6 +576,21 @@ public class DebugUtils {
 		}
 	}
 
+	/**
+	 * Retrieves object references from an iterable object by invoking its iterator
+	 * methods in the target application.
+	 *
+	 * <p>
+	 * Only elements represented by JDI {@link ObjectReference} instances are
+	 * included in the resulting list. Primitive values and {@code null} elements
+	 * are not included.
+	 * </p>
+	 *
+	 * @param objRef          the object reference to inspect
+	 * @param breakpointEvent the breakpoint event providing the suspended thread
+	 * @return the retrieved object references; an empty list if the object is not
+	 *         iterable or retrieval fails
+	 */
 	public static List<ObjectReference> getCollectionElements(ObjectReference objRef, BreakpointEvent breakpointEvent) {
 		List<ObjectReference> result = new ArrayList<>();
 		if (objRef == null || breakpointEvent == null) {
@@ -570,6 +668,14 @@ public class DebugUtils {
 		return false;
 	}
 
+	/**
+	 * Wraps a JDI value as an object reference when possible. Existing object and
+	 * array references are returned directly. For supported class types, attempts
+	 * to create a new instance using a no-argument constructor.
+	 *
+	 * @param val the JDI value to wrap
+	 * @return the resulting object reference, or {@code null} if wrapping fails
+	 */
 	public static ObjectReference wrapValueAsObjectReference(Value val) {
 		if (val == null) {
 			return null;
@@ -602,6 +708,15 @@ public class DebugUtils {
 		return null;
 	}
 
+	/**
+	 * Determines the size of an array, collection, or map in the target
+	 * application. Attempts to retrieve the size from an array length, an internal
+	 * {@code size} field, a {@code size()} method, or known internal array fields.
+	 *
+	 * @param instance        the object reference to inspect
+	 * @param breakpointEvent the breakpoint event providing the suspended thread
+	 * @return the determined size, or {@code -1} if it cannot be determined
+	 */
 	public static int getCollectionSize(ObjectReference instance, BreakpointEvent breakpointEvent) {
 		if (instance == null)
 			return -1;
@@ -650,6 +765,16 @@ public class DebugUtils {
 		return -1;
 	}
 
+	/**
+	 * Determines the runtime type and element types of a collection or map. For
+	 * maps, attempts to identify the key and value types using an entry. For
+	 * iterable collections, attempts to identify the element type.
+	 *
+	 * @param instance        the collection or map object reference
+	 * @param breakpointEvent the breakpoint event providing the suspended thread
+	 * @return a triplet containing the collection type and its parameter types; an
+	 *         empty triplet if the type cannot be determined
+	 */
 	public static TripletDTO<String, String, String> determinCollectionType(ObjectReference instance,
 			BreakpointEvent breakpointEvent) {
 		if (Objects.isNull(instance) || Objects.isNull(breakpointEvent))
@@ -755,8 +880,15 @@ public class DebugUtils {
 		}
 		return TripletDTO.empty();
 	}
-	// ---------------------- Helper methods ----------------------
 
+	/**
+	 * Iterates through an iterable object and retrieves its elements as JDI values.
+	 *
+	 * @param instance        the iterable object reference
+	 * @param breakpointEvent the breakpoint event providing the suspended thread
+	 * @return the retrieved values; an empty list if the object is not iterable or
+	 *         its elements cannot be retrieved
+	 */
 	public static List<Value> iterateThroughCollection(ObjectReference instance, BreakpointEvent breakpointEvent) {
 		List<Value> result = new ArrayList<>();
 		if (instance == null || breakpointEvent == null) {
@@ -809,6 +941,15 @@ public class DebugUtils {
 		return result;
 	}
 
+	/**
+	 * Builds a textual representation of a collection type and its generic
+	 * parameters.
+	 *
+	 * @param tripletDTO the triplet containing the collection type and parameter
+	 *                   types
+	 * @return the formatted collection description, or an empty string if the
+	 *         collection type is unavailable
+	 */
 	public static String compileCollectionDescription(TripletDTO<String, String, String> tripletDTO) {
 		if (Objects.isNull(tripletDTO.getFirst()))
 			return "";
@@ -820,9 +961,13 @@ public class DebugUtils {
 	}
 
 	/**
-	 * Converts an ObjectReference into a readable string value. Returns the value
-	 * for primitives, wrappers, and strings. Returns a brief description for
-	 * collections and arrays.
+	 * Converts an object reference into a readable string representation. Returns
+	 * the actual value for strings and primitive wrapper objects, a brief
+	 * description for collections and arrays, and the type name for other objects.
+	 *
+	 * @param objRef the object reference to convert
+	 * @return the readable representation, {@code "null"} for a null reference, or
+	 *         {@code "<error>"} if conversion fails
 	 */
 	public static String getObjectReferenceValueAsString(ObjectReference objRef) {
 		if (objRef == null)
@@ -864,7 +1009,11 @@ public class DebugUtils {
 	}
 
 	/**
-	 * Gets the size of a collection or map using invokeMethod.
+	 * Determines the size of a collection by invoking its {@code size()} method in
+	 * the target application.
+	 *
+	 * @param objRef the object reference whose collection size is retrieved
+	 * @return the collection size, or {@code -1} if it cannot be determined
 	 */
 	public static int getCollectionSize(ObjectReference objRef) {
 		try {
@@ -881,6 +1030,14 @@ public class DebugUtils {
 		return -1;
 	}
 
+	/**
+	 * Retrieves a comparable Java value from a supported object reference. Supports
+	 * strings and the standard primitive wrapper classes.
+	 *
+	 * @param ref the object reference to convert
+	 * @return the corresponding comparable value, or {@code null} if the reference
+	 *         is null or its type is unsupported
+	 */
 	public static Comparable<?> getComparableValue(ObjectReference ref) {
 		if (ref == null)
 			return null;
@@ -924,6 +1081,13 @@ public class DebugUtils {
 		return null;
 	}
 
+	/**
+	 * Builds a readable method signature containing the declaring type, method
+	 * name, and parameter type names.
+	 *
+	 * @param method the JDI method whose signature is to be formatted
+	 * @return the readable method signature
+	 */
 	public static String toReadableSignature(com.sun.jdi.Method method) {
 		StringBuilder sb = new StringBuilder();
 		sb.append(method.declaringType().name());
@@ -941,8 +1105,14 @@ public class DebugUtils {
 	}
 
 	/**
-	 * Checks whether objRef is an instance of a class or interface with the
-	 * specified name.
+	 * Determines whether the specified object reference has the requested runtime
+	 * type or implements an interface with that name, including inherited
+	 * interfaces.
+	 *
+	 * @param objRef   the object reference to examine
+	 * @param typeName the fully qualified class or interface name
+	 * @return {@code true} if the object's runtime type or one of its implemented
+	 *         interfaces matches the supplied name; {@code false} otherwise
 	 */
 	public static boolean isInstanceOf(ObjectReference objRef, String typeName) {
 		if (objRef == null || typeName == null)
@@ -965,9 +1135,12 @@ public class DebugUtils {
 	}
 
 	/**
-	 * Iterates through a Map and returns its key-value pairs.
+	 * Iterates through a map and retrieves its key-value pairs.
 	 *
-	 * @param mapRef ObjectReference referring to a Map object.
+	 * @param instance        the map object reference
+	 * @param breakpointEvent the breakpoint event providing the suspended thread
+	 * @return a list of key-value entries; an empty list if the object is not a map
+	 *         or its entries cannot be retrieved
 	 */
 	public static List<Map.Entry<Value, Value>> iterateThroughMap(ObjectReference instance,
 			BreakpointEvent breakpointEvent) {
@@ -1026,6 +1199,17 @@ public class DebugUtils {
 		return result;
 	}
 
+	/**
+	 * Retrieves a page of key-value entries from a map in the target application.
+	 * The entries are obtained from an array snapshot of the map's entry set.
+	 *
+	 * @param instance        the map object reference
+	 * @param breakpointEvent the breakpoint event providing the suspended thread
+	 * @param offset          the zero-based starting position
+	 * @param limit           the maximum number of entries to retrieve
+	 * @return the retrieved key-value entries; an empty list if the object is not a
+	 *         map or its entries cannot be retrieved
+	 */
 	public static List<Map.Entry<Value, Value>> iterateThroughMap(ObjectReference instance,
 			BreakpointEvent breakpointEvent, int offset, int limit) {
 		List<Map.Entry<Value, Value>> result = new ArrayList<>();
@@ -1096,12 +1280,12 @@ public class DebugUtils {
 	}
 
 	/**
-	 * Creates a DTO for a Map key or value.
+	 * Creates a DTO representing a Map key or value.
 	 *
-	 * @param value     key or value
-	 * @param parent    parent element (Map)
-	 * @param index     pair index
-	 * @param roleLabel "key" or "value"
+	 * @param value  the JDI value representing the key or value
+	 * @param parent the parent element representing the Map
+	 * @param index  the index of the key-value pair
+	 * @return the DTO representing the Map element
 	 */
 	public static InnerElementRepresentationDTO createInnerElementDTO(Value value,
 			UniversalElementRepresentation parent, int index) {
@@ -1124,6 +1308,18 @@ public class DebugUtils {
 		return InnerElementRepresentationDTO.InnerElementRepresentationDTOFactory.fromElement(uer);
 	}
 
+	/**
+	 * Collects all descendant elements of the specified root DTO. Traverses the
+	 * element hierarchy recursively and uses unique identifiers to prevent
+	 * revisiting elements.
+	 *
+	 * @param rootDTO     the root element whose descendants are to be collected
+	 * @param allElements the collection of available element representations
+	 * @param dtoMap      the map associating element tags with their DTO
+	 *                    representations; missing DTOs are created and added to
+	 *                    this map
+	 * @return a list of all collected descendants, excluding the root DTO
+	 */
 	public static List<InnerElementRepresentationDTO> collectAllChildrenDTO(InnerElementRepresentationDTO rootDTO,
 			Collection<AbstractElementRepresentation> allElements, Map<Tag, InnerElementRepresentationDTO> dtoMap) {
 		List<InnerElementRepresentationDTO> result = new ArrayList<>();
@@ -1155,6 +1351,13 @@ public class DebugUtils {
 		}
 	}
 
+	/**
+	 * Builds a readable textual description of an inspected collection element.
+	 *
+	 * @param dto the DTO representing the collection element
+	 * @return the formatted description containing the element name, identifier,
+	 *         and available value information
+	 */
 	public static String buildCollectionText(InnerElementRepresentationDTO dto) {
 		String value = dto.getValue();
 		int comma = value.indexOf(',');
@@ -1172,6 +1375,15 @@ public class DebugUtils {
 		return info.toString();
 	}
 
+	/**
+	 * Determines whether a method should be excluded from inspection. Constructors,
+	 * static initializers, lambda methods, synthetic methods, bridge methods, and
+	 * methods declared in {@code java.lang.Object} or packages beginning with
+	 * {@code java.} are skipped.
+	 *
+	 * @param method the method to examine
+	 * @return {@code true} if the method should be skipped; {@code false} otherwise
+	 */
 	public static boolean shouldSkipMethod(Method method) {
 		String name = method.name();
 		// Constructors and static initializers.
