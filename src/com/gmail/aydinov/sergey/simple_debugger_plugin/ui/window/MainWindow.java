@@ -35,6 +35,8 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.tab.main_window_tab.St
  * Author: Sergei Aidinov <br>
  * Email: <a href="mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
  * </p>
+ *
+ * @since 2.0
  */
 public class MainWindow {
 	private static MainWindow INSTANCE = null;
@@ -109,6 +111,16 @@ public class MainWindow {
 		hookCross();
 	}
 
+	/**
+	 * Retrieves the existing main debugger window or creates a new instance if none
+	 * exists.
+	 * <p>
+	 * The window is opened before the instance is returned. Window creation and
+	 * opening are executed synchronously on the SWT display thread.
+	 * </p>
+	 *
+	 * @return the existing or newly created main debugger window
+	 */
 	protected static MainWindow getOrCreateMainWindow() {
 		Display.getDefault().syncExec(() -> {
 			if (Objects.isNull(INSTANCE))
@@ -143,6 +155,11 @@ public class MainWindow {
 				.collectUiEvent(new UIEvent<Void>(SimpleDebuggerEventType.USER_PRESSED_RESUME_BUTTON, null)));
 	}
 
+	/**
+	 * Returns the SWT shell associated with the debugger window.
+	 *
+	 * @return the debugger window shell
+	 */
 	protected Shell getShell() {
 		return shell;
 	}
@@ -154,8 +171,20 @@ public class MainWindow {
 		shell.setImage(SimpleDebugerWindowsManager.instance().icons.get("debugger").getFirst()); // Set icon for the
 		shell.open();
 	}
-
 	// ----------------- Debug events -----------------
+
+	/**
+	 * Handles a debugger event and updates the corresponding user interface
+	 * components.
+	 * <p>
+	 * The event is processed asynchronously on the SWT display thread. Depending on
+	 * its type, this method updates the debugger state at a breakpoint, appends
+	 * console output, changes the Resume button state, or displays additional
+	 * information about an inspected object.
+	 * </p>
+	 *
+	 * @param event the debugger event to process
+	 */
 	@SuppressWarnings("unchecked")
 	public void handleDebugEvent(AbstractDebugEvent event) {
 		Display.getDefault().asyncExec(() -> {
@@ -195,6 +224,17 @@ public class MainWindow {
 		stackTabContent.updateStack(debugWindowDataDTO.getCompileStackInfo());
 	}
 
+	/**
+	 * Compares this debugger window with another object.
+	 * <p>
+	 * Two instances are considered equal if they are the same instance or if both
+	 * have non-null shells that are equal.
+	 * </p>
+	 *
+	 * @param object the object to compare with
+	 * @return {@code true} if the specified object is equal to this instance;
+	 *         {@code false} otherwise
+	 */
 	@Override
 	public boolean equals(Object object) {
 		if (this == object)
@@ -207,6 +247,15 @@ public class MainWindow {
 		return Objects.nonNull(shell) && shell.equals(other.shell);
 	}
 
+	/**
+	 * Returns the hash code of this debugger window.
+	 * <p>
+	 * The hash code is based on the associated shell, or zero if the shell is
+	 * {@code null}.
+	 * </p>
+	 *
+	 * @return the hash code of this debugger window
+	 */
 	@Override
 	public int hashCode() {
 		return Objects.nonNull(shell) ? shell.hashCode() : 0;
@@ -230,6 +279,13 @@ public class MainWindow {
 		});
 	}
 
+	/**
+	 * Closes the debugger window if it is currently open.
+	 * <p>
+	 * The close operation is executed synchronously on the SWT display thread. The
+	 * window's close listener is removed before the shell is closed.
+	 * </p>
+	 */
 	public void close() {
 		Display.getDefault().syncExec(() -> {
 			if (Objects.isNull(shell) || shell.isDisposed())
