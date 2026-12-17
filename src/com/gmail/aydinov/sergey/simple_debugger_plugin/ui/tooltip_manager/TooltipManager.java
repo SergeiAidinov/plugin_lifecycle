@@ -33,6 +33,31 @@ import com.gmail.aydinov.sergey.simple_debugger_plugin.event.collectors.UiEventC
 import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.UIEvent;
 import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.utils.UiUtils;
 
+/**
+ * Manages tooltips displayed for table items and debugger objects.
+ * <p>
+ * This class provides tooltip handling for table cells, user objects,
+ * collections, map entries, and map user objects. It creates popup windows
+ * containing formatted object information and optionally associates click
+ * actions with them.
+ * </p>
+ * <p>
+ * Click actions can request navigation to collection or map inspection pages,
+ * or trigger object inspection events. The event type depends on whether a
+ * Debug Session or an Inspection Seance is currently active.
+ * </p>
+ * <p>
+ * The manager also controls popup positioning and visibility, including
+ * automatic closing when the cursor moves outside the popup and its associated
+ * table.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 2.0
+ */
 public class TooltipManager {
 	private final Table table;
 	private final Composite root;
@@ -40,6 +65,16 @@ public class TooltipManager {
 	private Shell currentPopup;
 	private final UiEventCollector uiEventCollector = SimpleDebuggerEventCollector.instance();
 
+	/**
+	 * Creates a tooltip manager for the specified table and root composite.
+	 * <p>
+	 * Registers a mouse-hover listener on the table to display tooltip text
+	 * provided by the configured tooltip provider.
+	 * </p>
+	 *
+	 * @param table the table whose items are associated with tooltips
+	 * @param root  the root composite used to create and position popup windows
+	 */
 	public TooltipManager(Table table, Composite root) {
 		this.table = table;
 		this.root = root;
@@ -48,6 +83,9 @@ public class TooltipManager {
 
 	/**
 	 * Sets the function that returns tooltip text for a specific TableItem.
+	 *
+	 * @param tooltipProvider the function used to obtain tooltip text for a table
+	 *                        item
 	 */
 	public void setTooltipProvider(Function<TableItem, String> tooltipProvider) {
 		this.tooltipProvider = tooltipProvider;
@@ -71,6 +109,11 @@ public class TooltipManager {
 	/**
 	 * Gets the column index at the specified X coordinate (similar to
 	 * getColumnIndexAtPoint in the calling class).
+	 *
+	 * @param table the table whose columns are examined
+	 * @param x     the horizontal coordinate used to identify the column
+	 * @return the index of the column containing the specified coordinate, or the
+	 *         last column index if the coordinate is beyond all columns
 	 */
 	public static int getColumnIndexAtPoint(Table table, int x) {
 		int offset = 0;
@@ -119,6 +162,18 @@ public class TooltipManager {
 		display.timerExec(150, this::checkPopupCursor);
 	}
 
+	/**
+	 * Displays a tooltip containing information about a user object.
+	 * <p>
+	 * The tooltip is not displayed if the object has no entries in the
+	 * corresponding inner-element groups. Clicking the popup requests inspection of
+	 * the user object through the appropriate event for the current debugging
+	 * context.
+	 * </p>
+	 *
+	 * @param dto      the details of the user object to display
+	 * @param location the desired screen location of the popup
+	 */
 	public void showTooltipForUserObject(UserInstanceDetailsDTO dto, Point location) {
 		if (dto.getInnerElementsByGroups().get(1).isEmpty() && dto.getInnerElementsByGroups().get(2).isEmpty()
 				&& dto.getInnerElementsByGroups().get(3).isEmpty())
@@ -127,6 +182,13 @@ public class TooltipManager {
 				() -> fireUserObjectInspectionEvent(convertUserInstanceToInnerDTO(dto)));
 	}
 
+	/**
+	 * Closes the currently displayed popup, if one exists.
+	 * <p>
+	 * Disposes the popup shell when it has not already been disposed and clears the
+	 * reference to it.
+	 * </p>
+	 */
 	public void closePopup() {
 		if (currentPopup != null && !currentPopup.isDisposed()) {
 			currentPopup.dispose();
@@ -157,6 +219,16 @@ public class TooltipManager {
 		stringBuilder.append(UiUtils.SEPARATOR + "\n");
 	}
 
+	/**
+	 * Displays a tooltip containing information about a collection or map element.
+	 * <p>
+	 * Clicking the popup requests the corresponding collection or map inspection
+	 * page, depending on the value category of the supplied element.
+	 * </p>
+	 *
+	 * @param dto      the representation of the collection or map element
+	 * @param location the desired screen location of the popup
+	 */
 	public void showTooltipForCollection(InnerElementRepresentationDTO dto, Point location) {
 		showPopup(dto, location, d -> buildCollectionText((InnerElementRepresentationDTO) d), () -> {
 			switch (dto.getValueCategory()) {
@@ -253,15 +325,47 @@ public class TooltipManager {
 		return InnerElementRepresentationDTO.InnerElementRepresentationDTOFactory.fromUserInstanceDetails(dto);
 	}
 
+	/**
+	 * Displays a tooltip for a map entry without associating a click action with
+	 * the popup.
+	 *
+	 * @param dto       the representation of the map entry
+	 * @param entryName the name of the map entry to display
+	 * @param location  the desired screen location of the popup
+	 */
 	public void showTooltipForMapEntry(InnerElementRepresentationDTO dto, String entryName, Point location) {
 		showTooltipForMapEntry(dto, entryName, location, null);
 	}
 
+	/**
+	 * Displays a tooltip containing information about a map entry.
+	 * <p>
+	 * An optional click action can be supplied to handle user interaction with the
+	 * popup.
+	 * </p>
+	 *
+	 * @param dto       the representation of the map entry
+	 * @param entryName the name of the map entry to display
+	 * @param location  the desired screen location of the popup
+	 * @param onClick   the action to execute when the popup is clicked, or
+	 *                  {@code null} if the popup should not have a click action
+	 */
 	public void showTooltipForMapEntry(InnerElementRepresentationDTO dto, String entryName, Point location,
 			Runnable onClick) {
 		showPopup(dto, location, d -> buildMapEntryText((InnerElementRepresentationDTO) d, entryName), onClick);
 	}
 
+	/**
+	 * Displays a tooltip containing information about a map user object.
+	 * <p>
+	 * Clicking the popup requests inspection of the represented object. The
+	 * generated event depends on whether an Inspection Seance or a Debug Session is
+	 * currently active.
+	 * </p>
+	 *
+	 * @param dto      the map entry containing the user object details
+	 * @param location the desired screen location of the popup
+	 */
 	public void showTooltipForMapUserObject(MapEntryDTO dto, Point location) {
 		if (dto == null)
 			return;
