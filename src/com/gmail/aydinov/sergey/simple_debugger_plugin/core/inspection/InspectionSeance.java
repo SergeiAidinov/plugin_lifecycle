@@ -141,6 +141,7 @@ public class InspectionSeance {
 			}
 			inspectionSeanceCache.getDataProviderHolders().clear();
 			inspectionSeanceCache.getBreadcrumbs().clear();
+			inspectionSeanceCache.getLoadedPieces().clear();
 			alreadyStarted.set(false);
 		}
 	}
