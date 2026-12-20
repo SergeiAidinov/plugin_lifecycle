@@ -51,6 +51,9 @@ venv/
 env/doc/
 
 #JavaDoc
+# JavaDoc
 doc/
 /doc/
-/docs/
+/docs/*
+!/docs/2.0.0/
+!/docs/2.0.0/**
