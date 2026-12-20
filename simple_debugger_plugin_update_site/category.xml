@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <site>
-    <!-- Define the category for the update site -->
-    <category-def
-        name="simple-debugger"
-        label="Simple Debugger"/>
+   <category-def
+         name="simple-debugger"
+         label="Simple Debugger">
+      <description>Debugger tools for Eclipse</description>
+   </category-def>
+
+   <feature
+         id="com.gmail.aydinov.sergey.simple_debugger.feature"
+         version="2.0.0.qualifier">
+      <category name="simple-debugger"/>
+   </feature>
 </site>
