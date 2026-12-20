@@ -3,10 +3,8 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Language](https://img.shields.io/badge/language-Java-orange)
 ![Platform](https://img.shields.io/badge/platform-Eclipse-blue)
-![Version](https://img.shields.io/badge/version-1.0.0.202602112043-blue)
-![Eclipse Marketplace](https://img.shields.io/badge/Eclipse%20Marketplace-Simple_Debugger-2ea44f?logo=eclipse)
-
-🔗 [Simple Debugger on Eclipse Marketplace](https://marketplace.eclipse.org/content/simple-debugger)
+![Version](https://img.shields.io/badge/version-2.0.0-blue)
+![Eclipse Marketplace](https://img.shields.io/badge/Eclipse%20Marketplace-planned-lightgrey)
 
 ## Table of Contents
 
@@ -16,59 +14,27 @@
 - [Usage](#usage)
 - [Future Development](#future-development)
 - [Contributing](#contributing)
-- [Documentation](https://sergeiaidinov.github.io/simple_debugger_plugin/docs/)
+- [Documentation](#documentation)
 - [License](#license)
 
 ## Project Description
 
-**Simple Debugger** is a lightweight plugin for the Eclipse IDE.
+**Simple Debugger** is a lightweight debugging plugin for the Eclipse IDE that provides an alternative way to inspect and interact with Java applications during debugging.
 
-This is the first working version of the plugin and currently provides a limited but functional feature set.
-
-In addition to the plugin itself, the repository includes a demonstration application called `target_debug`, which can be used to showcase the plugin’s functionality.
+In addition to the plugin itself, the repository includes a demonstration application called `target_debug`, which can be used to showcase the plugin's functionality.
 
 When launched, the plugin automatically sets a breakpoint at the first line of executable code. It allows the user to:
 
-- define basic startup parameters,
-- modify local variable values during debugging,
-- change the value of a field within the context of the currently executing method (without altering the actual field value in the class),
-- view the current call stack,
-- inspect the console output.
-
-Further development of the plugin is planned, and additional functionality will be introduced in future versions.
-
-## Marketplace
-
-The plugin can be installed directly from the [Eclipse Marketplace](https://marketplace.eclipse.org/content/simple-debugger).
-
-## Installation
-
-You can install **Simple Debugger** using one of two methods:
-
-### 1. From Eclipse Marketplace
-
-1. Open Eclipse and go to **Help → Eclipse Marketplace…**  
-2. Search for **Simple Debugger**.  
-3. Click **Install** and follow the prompts.  
-4. Restart Eclipse if prompted to complete the installation.
-
-### 2. From GitHub Pages Update Site
-
-1. Open Eclipse and go to **Help → Install New Software…**  
-   Click **Add…**, enter a name for the update site (for example, *Simple Debugger*), and specify the following URL:
-   https://sergeiaidinov.github.io/simple_debugger_plugin/simple_debugger_plugin_update_site/
-
-   ![Add update site](screenshots/install_add_site.png)
-
-2. After confirming the update site, select **Simple Debugger** from the list and click **Finish**:
-
-   ![Finish installation](screenshots/install_finish.png)
-
-3. When prompted by Eclipse, confirm the installation by clicking **Trust Selected**:
-
-   ![Trust selected](screenshots/install_trust.png)
-
-4. Restart Eclipse if prompted to complete the installation.
+- define basic startup parameters;
+- inspect the state of objects at a breakpoint;
+- modify local variable values during debugging;
+- change the value of a field within the context of the currently executing method without altering the actual field value in the class;
+- view the current call stack;
+- inspect console output;
+- navigate through nested objects and collections;
+- inspect large collections using paginated views;
+- cancel the loading of large collections;
+- view brief contextual tooltips by hovering over relevant interface elements.
 
 ## Usage
 
@@ -76,51 +42,100 @@ After installation, the plugin can be launched from:
 
 **Run → Simple Debugger**
 
-The plugin provides basic debugging functionality. Follow these steps:
+The following steps demonstrate a typical debugging session.
 
-1. **Select the debug configuration**  
-   Choose which target application to debug.
+### 1. Configure the Debug Launch
 
-   ![Select debug configuration](screenshots/usage_select_configuration.png)
+Select the target application and configure the basic parameters required to start the debugging session.
 
-2. **Edit configuration parameters**  
-   Modify startup parameters, if necessary.
+![Debug launch configuration](screenshots/debug-launch-configuration.png)
 
-   ![Edit configuration parameters](screenshots/usage_edit_parameters.png)
+### 2. Stop at a Breakpoint
 
-3. **Breakpoint at the first line**  
-   When launched, the plugin automatically sets a breakpoint at the first line of executable code.
+When launched, the plugin automatically sets a breakpoint at the first line of executable code. User-defined breakpoints are also supported.
 
-   ![First line breakpoint](screenshots/usage_first_line_breakpoint.png)
+The following screenshot shows the target application stopped at a breakpoint. The displayed information represents the state of the object whose method is currently being executed at that breakpoint.
 
-4. **Breakpoint at a previously set point**  
-   The plugin stops at user-defined breakpoints as well.
+![Class members at breakpoint](screenshots/class-members-at-breakpoint.png)
 
-   ![Previously set breakpoint](screenshots/usage_existing_breakpoint.png)
+### 3. Inspect Objects
 
-5. **Close the debugger window**  
-   To stop the debugger, simply close the debugger window by clicking the **X** in the corner.
+The object inspector provides access to the fields and values of objects encountered during debugging.
 
-   ![Confirm closing window](screenshots/usage_confirm_close.png)
+Users can navigate through object references and inspect nested objects, exploring their structure and contents without leaving the debugging session.
 
-6. **Debugger disabled notification**  
-   After stopping, the plugin notifies that the debugger is disabled and the Java virtual machine continues running.
+![Tourist object inspection](screenshots/tourist-object-inspection.png)
 
-   ![Debugger disabled notification](screenshots/usage_debugger_disabled.png)
+### 4. Inspect Collections
+
+The plugin supports inspection of Java `Iterable` objects, including lists and sets.
+
+Instead of exposing the internal implementation structures of collection classes, the inspector presents their logical elements.
+
+Large collections can be inspected page by page. Pagination does not require the collection to be sorted, so elements can be accessed in their existing iteration order.
+
+![Nested collection inspection](screenshots/nested-collection-inspection.png)
+
+### 5. Inspect Maps
+
+The Map inspector presents maps as collections of key-value entries rather than exposing their internal implementation structures, such as hash tables, buckets, or tree nodes.
+
+This makes it possible to inspect the actual logical contents of a map regardless of its underlying implementation.
+
+Large maps support pagination, allowing users to navigate through their entries without loading the entire collection into the inspection view at once.
+
+![Large map inspection](screenshots/large-map-inspection.png)
+
+### 6. Monitor and Control Loading
+
+Loading large collections may take time. The plugin displays loading progress and allows the user to cancel an ongoing loading operation when necessary.
+
+![Large map loading progress](screenshots/large-map-loading-progress.png)
+
+### 7. View Contextual Tooltips
+
+Brief contextual tooltips are displayed when the user hovers the cursor over relevant interface elements, providing additional information without cluttering the inspection views.
+
+### 8. Monitor the Debug Session
+
+The plugin also provides access to the target application's console output during debugging.
+
+![Debug session console](screenshots/debug-session-console.png)
+
+## Marketplace
+
+Publication of **Simple Debugger** on the Eclipse Marketplace is planned.
+
+The Marketplace installation option will be available after publication.
+
+## Installation
+
+**Simple Debugger 2.0.0** will be distributed through an Eclipse P2 Update Site.
+
+The Update Site will be made available together with the official 2.0.0 release.
+
+Installation instructions and the repository URL will be added here after publication.
 
 ## Future Development
 
 Further development of **Simple Debugger** will focus on adding more advanced debugging capabilities. Planned features include:
 
-- Ability to call `void` methods directly from the debugger.
+- Ability to invoke methods directly from the debugger.
 - Support for specifying command-line arguments (`args[]`) when launching target applications.
 
 ## Contributing
 
 Contributions to **Simple Debugger** are welcome! If you have ideas for improvements, bug fixes, or new features, feel free to open an issue or submit a pull request.
 
-For questions, suggestions, or collaboration opportunities, you can contact the author:  
-**Sergei Aidinov** — [sergey.aydinov@gmail.com](mailto:sergey.aydinov@gmail.com)
+For questions, suggestions, or collaboration opportunities, you can contact the author:
+
+**Sergei Aidinov** — [sergey.aydinov@gmail.com](mailto:sergey.aydinov@gmail.com) · [LinkedIn](https://www.linkedin.com/in/sergei-aidinov/)
+
+## Documentation
+
+The JavaDoc documentation for version 2.0.0 will be available after publication:
+
+[Simple Debugger 2.0.0 API Documentation](https://sergeiaidinov.github.io/simple_debugger_plugin/docs/2.0.0/)
 
 ## License
 
