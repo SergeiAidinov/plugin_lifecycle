@@ -201,7 +201,7 @@ For questions, suggestions, or collaboration opportunities, you can contact the 
 
 ## Documentation
 
-The JavaDoc documentation for version 2.0.0 will be available after publication:
+The JavaDoc documentation for version 2.0.0 is available here:
 
 [Simple Debugger 2.0.0 API Documentation](https://sergeiaidinov.github.io/simple_debugger_plugin/docs/2.0.0/)
 
