@@ -108,12 +108,48 @@ The Marketplace installation option will be available after publication.
 
 ## Installation
 
-**Simple Debugger 2.0.0** will be distributed through an Eclipse P2 Update Site.
+**Simple Debugger 2.0.0** is distributed through an Eclipse P2 Update Site.
 
-The Update Site will be made available together with the official 2.0.0 release.
+### Installation Steps
 
-Installation instructions and the repository URL will be added here after publication.
+**1. Open the Installation Wizard**
 
+In Eclipse, open the **Help** menu and select **Install New Software…**.
+
+![Open the Installation Wizard](screenshots/open-installation-wizard.png)
+
+**2. Add the Update Site**
+
+In the installation wizard, click **Add…** and enter the following repository details:
+
+- **Name:** `Simple_Debugger_ver.2.0.0`
+- **Location:** `https://sergeiaidinov.github.io/simple_debugger_plugin/simple_debugger_plugin_update_site/`
+
+Click **Add** to load the available software.
+
+![Add the Update Site](screenshots/add-update-site.png)
+
+**3. Select Simple Debugger**
+
+Select **Simple Debugger** from the list of available software and click **Next** to proceed with the installation.
+
+![Select Simple Debugger](screenshots/select-plugin.png)
+
+**4. Trust the Installation Content**
+
+Eclipse displays a security prompt because the installation content is unsigned.
+
+Confirm the installation by clicking **Trust Selected**.
+
+![Trust Unsigned Content](screenshots/trust-unsigned-content.png)
+
+**5. Restart Eclipse**
+
+Once the installation is complete, Eclipse prompts you to restart the IDE.
+
+Click **Restart Now** to apply the changes.
+
+![Restart Eclipse](screenshots/restart-eclipse.png)
 ## Future Development
 
 Further development of **Simple Debugger** will focus on adding more advanced debugging capabilities. Planned features include:
