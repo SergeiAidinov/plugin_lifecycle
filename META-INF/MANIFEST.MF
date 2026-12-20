@@ -15,4 +15,4 @@ Require-Bundle:
  org.eclipse.ui,
  org.eclipse.ui.editors,
  org.eclipse.ui.ide
-Bundle-Version: 1.0.0
+Bundle-Version: 2.0.0.qualifier
