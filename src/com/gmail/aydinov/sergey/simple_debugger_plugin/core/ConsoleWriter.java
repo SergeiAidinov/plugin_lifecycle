@@ -6,21 +6,19 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.Objects;
 
-import com.gmail.aydinov.sergey.simple_debugger_plugin.event.SimpleDebuggerEventType;
-import com.gmail.aydinov.sergey.simple_debugger_plugin.event.debug_event.ConsoleUpdateDebugEvent;
-import com.gmail.aydinov.sergey.simple_debugger_plugin.processor.SimpleDebuggerEventQueue;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.event.SimpleDebuggerEventTypes;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.event.collectors.SimpleDebuggerEventCollector;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.event.debug_event.DebugEvent;
 
 /**
  * Reads an InputStream (e.g., process output) and sends each line to the debug
  * console.
  * <p>
- * Author: Sergei Aidinov
- * <br>
+ * Author: Sergei Aidinov <br>
  * Email: <a href="mailto:sergey.aydinov@gmail.com">sergey.aydinov@gmail.com</a>
  * </p>
  */
 public class ConsoleWriter implements Runnable {
-
 	private final InputStream inputStream;
 	private final String prefix;
 
@@ -47,10 +45,12 @@ public class ConsoleWriter implements Runnable {
 		String line;
 		try {
 			while (Objects.nonNull(line = bufferedReader.readLine())) {
-				if (DebuggerContext.context().isInTerminalState()) break;
+				if (DebuggerContext.context().isInTerminalState())
+					break;
 				String text = prefix + line;
-				SimpleDebuggerEventQueue.instance().collectDebugEvent(new ConsoleUpdateDebugEvent(
-						SimpleDebuggerEventType.REFRESH_CONSOLE, text));
+//				SimpleDebuggerEventQueue.instance().collectDebugEvent(new ConsoleUpdateDebugEvent(
+				SimpleDebuggerEventCollector.instance().collectDebugEvent(
+						new DebugEvent<String>(SimpleDebuggerEventTypes.SimpleDebuggerEventType.REFRESH_CONSOLE, text));
 			}
 		} catch (IOException exception) {
 			exception.printStackTrace();

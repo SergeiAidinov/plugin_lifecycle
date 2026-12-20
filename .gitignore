@@ -1,0 +1,64 @@
+# ==================== Java / Maven / Gradle ====================
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# Build directories
+target/
+bin/
+build/
+out/
+dist/
+
+# Eclipse specific
+.settings/
+.project
+.classpath
+.metadata/
+.recommenders/
+bin/
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~
+audit-report.md
+
+# Logs
+*.log
+logs/
+
+# Virtual environments
+venv/
+env/doc/
+
+# JavaDoc
+doc/
+/doc/
+/docs/*
+!/docs/2.0.0/
+!/docs/2.0.0/**
+
+# Eclipse Update Site artifacts
+!/simple_debugger_plugin_update_site/artifacts.jar
+!/simple_debugger_plugin_update_site/content.jar
+!/simple_debugger_plugin_update_site/features/*.jar
+!/simple_debugger_plugin_update_site/plugins/*.jar

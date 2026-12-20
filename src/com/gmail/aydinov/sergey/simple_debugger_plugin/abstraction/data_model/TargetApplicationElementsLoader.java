@@ -1,0 +1,229 @@
+package com.gmail.aydinov.sergey.simple_debugger_plugin.abstraction.data_model;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+import com.gmail.aydinov.sergey.simple_debugger_plugin.abstraction.AbstractElementRepresentation;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.abstraction.AbstractElementRepresentation.Tag;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.abstraction.UniversalElementRepresentation;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.abstraction.UniversalElementRepresentation.CurrentRole;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.abstraction.UniversalElementRepresentation.UniversalElementType;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.abstraction.UniversalElementRepresentation.ValueCategory;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.PairDTO;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.TripletDTO;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.logging.SimpleDebuggerLogger;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.utils.DebugUtils;
+import com.sun.jdi.ArrayReference;
+import com.sun.jdi.ArrayType;
+import com.sun.jdi.Field;
+import com.sun.jdi.Method;
+import com.sun.jdi.ObjectReference;
+import com.sun.jdi.Value;
+import com.sun.jdi.event.BreakpointEvent;
+
+/**
+ * Loads subordinate elements into the target application snapshot.
+ * <p>
+ * The loader inspects the methods and fields of represented classes and
+ * objects, creates corresponding element representations, and recursively
+ * expands nested object fields up to the configured recursion depth.
+ * </p>
+ * <p>
+ * It also collects information about arrays, collections, and maps, including
+ * their sizes and type parameters when available.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 2.0
+ */
+public class TargetApplicationElementsLoader {
+	private final int CURRENT_LEVEL_RECURSION;
+
+	/**
+	 * Creates a loader with the specified additional recursion depth.
+	 *
+	 * @param additionalDepthOfRecursion the number of additional recursion levels
+	 *                                   beyond
+	 *                                   {@link TargetApplicationRepresentation#DEAFAULT_LEVEL_RECURSION}
+	 */
+	public TargetApplicationElementsLoader(int additionalDepthOfRecursion) {
+		CURRENT_LEVEL_RECURSION = TargetApplicationRepresentation.DEAFAULT_LEVEL_RECURSION + additionalDepthOfRecursion;
+	}
+
+	/**
+	 * Recursively populates the map of subordinate elements for the specified
+	 * parent element.
+	 * <p>
+	 * The method creates representations of the parent's declared methods and
+	 * fields and recursively expands eligible nested objects. Collection and map
+	 * elements are expanded only when collection expansion is enabled.
+	 * </p>
+	 *
+	 * @param pairDTO                a pair containing the parent's tag and element
+	 *                               representation
+	 * @param breakpointEvent        the breakpoint event used to inspect runtime
+	 *                               values
+	 * @param subordinates           the map to populate with subordinate elements
+	 * @param level                  the current recursion level
+	 * @param shoulExpandCollections whether to expand collection and map elements
+	 * @return the updated map of subordinate elements
+	 */
+	public Map<AbstractElementRepresentation.Tag, AbstractElementRepresentation> recursievlyPopulateSubordinatesElements(
+			PairDTO<Tag, UniversalElementRepresentation> pairDTO, BreakpointEvent breakpointEvent,
+			Map<AbstractElementRepresentation.Tag, AbstractElementRepresentation> subordinates, int level,
+			boolean shoulExpandCollections) {
+		UniversalElementRepresentation parentElement = pairDTO.getSecond();
+		ObjectReference objRef = parentElement.getObjectReference();
+		if (objRef != null) {
+		}
+		for (Method method : parentElement.getReferenceType().allMethods()) {
+			if (DebugUtils.shouldSkipMethod(method))
+				continue;
+			if (!method.declaringType().equals(parentElement.getReferenceType()))
+				continue;
+			List<String> args = method.argumentTypeNames();
+			String methodArgs = String.join(", ", args);
+			UniversalElementRepresentation methodElement = UniversalElementRepresentation.builder()
+					.referenceType(parentElement.getReferenceType()).objectReference(parentElement.getObjectReference())
+					.elementName(method.name() + "()").additionalInfo(method.returnTypeName())
+					.elementType(UniversalElementRepresentation.UniversalElementType.METHOD)
+					.currentRole(UniversalElementRepresentation.CurrentRole.INNER)
+					.value(parentElement.getAdditionalInfo() + "." + method.name() + "(" + methodArgs + ")")
+					.isStatic(method.isStatic())
+					.valueCategory(UniversalElementRepresentation.ValueCategory.NOT_SPECIFIED)
+					.typeOrReturnType(method.returnTypeName()).uniqueId(UUID.randomUUID())
+					.parentUniqueId(parentElement.getTag().getUniqueId()).level(parentElement.getLevel() + 1).build();
+			subordinates.put(methodElement.getTag(), methodElement);
+		}
+		for (Field field : parentElement.getReferenceType().allFields()) {
+			addField(pairDTO.getSecond(), field, subordinates, breakpointEvent, level, shoulExpandCollections);
+		}
+		return subordinates;
+	}
+
+	private void addField(UniversalElementRepresentation parentElement, Field field,
+			Map<AbstractElementRepresentation.Tag, AbstractElementRepresentation> subordinates,
+			BreakpointEvent breakpointEvent, int level, boolean shouldExpandCollections) {
+		if (level >= CURRENT_LEVEL_RECURSION) {
+			return;
+		}
+		Value value = null;
+		ObjectReference instance = parentElement.getObjectReference();
+		try {
+			if (field.isStatic()) {
+				value = field.declaringType().getValue(field);
+			} else if (instance != null) {
+				value = instance.getValue(field);
+			}
+		} catch (Exception e) {
+			SimpleDebuggerLogger.warn("Failed to get value for field: " + field.name());
+			return;
+		}
+		ObjectReference valueObj = (value instanceof ObjectReference) ? (ObjectReference) value : null;
+		String valueText = (value == null) ? "<null>" : value.toString();
+		ValueCategory category = DebugUtils.determineValueCategory(value);
+		if (List.of(ValueCategory.ARRAY).contains(category) && Objects.nonNull(breakpointEvent)) {
+			int size = DebugUtils.getCollectionSize(valueObj, breakpointEvent);
+			TripletDTO<String, String, String> data = DebugUtils.determinCollectionType(valueObj, breakpointEvent);
+			String parameters = Objects.isNull(data.getThird()) ? "params.:<" + data.getSecond() + ">"
+					: "params.:<" + data.getSecond() + ", " + data.getThird() + ">";
+			valueText = parameters + ", " + data.getFirst() + ", size:" + size;
+		}
+		if (List.of(ValueCategory.COLLECTION, ValueCategory.MAP).contains(category)) {
+			int size = (valueObj != null) ? DebugUtils.getCollectionSize(valueObj) : -1;
+			String valueTextWithSize = "size: " + (size != -1 ? size : "?") + "; " + valueText;
+			String typeOrReturnType = field.name();
+			if (Objects.nonNull(breakpointEvent)) {
+				TripletDTO<String, String, String> data = DebugUtils.determinCollectionType(valueObj, breakpointEvent);
+				int collectionSize = DebugUtils.getCollectionSize(valueObj, breakpointEvent);
+				String parameters = Objects.isNull(data.getThird()) ? "params.:<" + data.getSecond() + ">"
+						: "params.:<" + data.getSecond() + ", " + data.getThird() + ">";
+				valueTextWithSize = "size:" + collectionSize + ", " + parameters + ", " + data.getFirst();
+			}
+			UniversalElementRepresentation collectionElement = UniversalElementRepresentation.builder()
+					.referenceType(valueObj != null ? valueObj.referenceType() : parentElement.getReferenceType())
+					.objectReference(valueObj).elementName(field.name()).additionalInfo(field.typeName())
+					.elementType(UniversalElementType.FIELD).currentRole(CurrentRole.INNER).value(valueTextWithSize)
+					.isStatic(field.isStatic()).valueCategory(category).typeOrReturnType(typeOrReturnType)
+					.uniqueId(UUID.randomUUID()).parentUniqueId(parentElement.getTag().getUniqueId()).level(level)
+					.build();
+			subordinates.put(collectionElement.getTag(), collectionElement);
+		} else if (ValueCategory.ARRAY == category && (valueObj instanceof ArrayReference arrayRef)) {
+			int size = arrayRef.length();
+			ArrayType arrayType = (ArrayType) valueObj.referenceType();
+			String elementType = arrayType.componentTypeName();
+			valueText = "size:" + size + ", elementType:" + elementType;
+			UniversalElementRepresentation arrayElement = UniversalElementRepresentation.builder()
+					.referenceType(valueObj.referenceType()).objectReference(valueObj).elementName(field.name())
+					.additionalInfo(field.typeName()).elementType(UniversalElementType.FIELD)
+					.currentRole(CurrentRole.INNER).value(valueText).isStatic(field.isStatic())
+					.valueCategory(ValueCategory.ARRAY).typeOrReturnType(field.typeName()).uniqueId(UUID.randomUUID())
+					.parentUniqueId(parentElement.getTag().getUniqueId()).level(level).build();
+			subordinates.put(arrayElement.getTag(), arrayElement);
+		} else {
+			// ---------------- Create the field element
+			UniversalElementRepresentation fieldElement = UniversalElementRepresentation.builder()
+					.referenceType(valueObj != null ? valueObj.referenceType() : parentElement.getReferenceType())
+					.objectReference(valueObj).elementName(field.name()).additionalInfo(field.typeName())
+					.elementType(UniversalElementType.FIELD).currentRole(CurrentRole.INNER).value(valueText)
+					.isStatic(field.isStatic()).valueCategory(category).typeOrReturnType(field.typeName())
+					.uniqueId(UUID.randomUUID()).parentUniqueId(parentElement.getTag().getUniqueId()).level(level)
+					.build();
+			subordinates.put(fieldElement.getTag(), fieldElement);
+			if (Objects.nonNull(valueObj)) {
+				for (Field innerField : valueObj.referenceType().allFields()) {
+					if (shouldExpand(valueObj, shouldExpandCollections)) {
+						addField(fieldElement, innerField, subordinates, breakpointEvent, (level + 1),
+								shouldExpandCollections);
+					}
+				}
+			}
+		}
+	}
+
+	private boolean shouldExpand(ObjectReference objRef, boolean shoulExpandCollections) {
+		if (objRef == null)
+			return false;
+		String typeName = objRef.referenceType().name();
+		// Skip String values
+		if ("java.lang.String".equals(typeName))
+			return false;
+		// Skip primitive wrapper types
+		if (typeName.startsWith("java.lang.")) {
+			switch (typeName) {
+			case "java.lang.Integer":
+			case "java.lang.Long":
+			case "java.lang.Boolean":
+			case "java.lang.Byte":
+			case "java.lang.Short":
+			case "java.lang.Character":
+			case "java.lang.Double":
+			case "java.lang.Float":
+				return false;
+			}
+		}
+		// Expand collections if enabled
+		if (shoulExpandCollections) {
+			try {
+				if (DebugUtils.isInstanceOf(objRef, "java.lang.Iterable")
+						|| DebugUtils.isInstanceOf(objRef, "java.util.Map")) {
+					return true;
+				}
+			} catch (Exception e) {
+				// As a precaution, do not interrupt the process.
+			}
+		}
+		// Skip standard JDK classes
+		if (typeName.startsWith("java.") || typeName.startsWith("javax.") || typeName.startsWith("jdk.")
+				|| typeName.startsWith("sun.")) {
+			return false;
+		}
+		// Everything else consists of user-defined classes and can be expanded.
+		return true;
+	}
+}

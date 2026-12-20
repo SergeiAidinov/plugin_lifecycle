@@ -1,0 +1,327 @@
+package com.gmail.aydinov.sergey.simple_debugger_plugin.ui.tab.inspect_window_tab;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
+
+import org.eclipse.jface.viewers.ArrayContentProvider;
+import org.eclipse.jface.viewers.CellEditor;
+import org.eclipse.jface.viewers.ColumnLabelProvider;
+import org.eclipse.jface.viewers.EditingSupport;
+import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.jface.viewers.TableViewerColumn;
+import org.eclipse.jface.viewers.TextCellEditor;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.graphics.Image;
+import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.layout.GridData;
+import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Table;
+import org.eclipse.swt.widgets.TableItem;
+
+import com.gmail.aydinov.sergey.simple_debugger_plugin.abstraction.UniversalElementRepresentation.UniversalElementType;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.abstraction.UniversalElementRepresentation.ValueCategory;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.UserChangedFieldEventDTO;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.ui_dto.InnerElementRepresentationDTO;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.ui_dto.details.UserInstanceDetailsDTO;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.ui_dto.inspection.AbstractInspectionDTO;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.dto.ui_dto.inspection.UserObjectPageDTO;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.event.SimpleDebuggerEventTypes.SimpleDebuggerEventType;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.event.collectors.SimpleDebuggerEventCollector;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.event.collectors.UiEventCollector;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.event.ui_event.UIEvent;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.tooltip_manager.TooltipManager;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.utils.UiUtils;
+import com.gmail.aydinov.sergey.simple_debugger_plugin.ui.window.SimpleDebugerWindowsManager;
+
+/**
+ * Provides a user interface for displaying and inspecting the internal
+ * structure of user objects during an Inspection Seance.
+ * <p>
+ * The tab displays object fields and methods in a table, distinguishes element
+ * categories using icons, and supports editing values of elements whose types
+ * are recognized as standard Java types.
+ * </p>
+ * <p>
+ * User interactions that require backend processing, including field value
+ * changes and requests for additional object information, are communicated
+ * through the UI event collector.
+ * </p>
+ *
+ * @author Sergei Aidinov Email: <a href="mailto:sergey.aydinov@gmail.com">
+ *         sergey.aydinov@gmail.com</a> <br>
+ *         LinkedIn: <a href="https://www.linkedin.com/in/sergei-aidinov/">
+ *         https://www.linkedin.com/in/sergei-aidinov/</a>
+ * @since 2.0
+ */
+public class UserObjectStructureTab implements InspectorTab {
+	private final Composite root;
+	private final TableViewer viewer;
+	private final UiEventCollector uiEventCollector = SimpleDebuggerEventCollector.instance();
+	// Header
+	private final Label objectTypeLabel;
+	private final Label objectSizeLabel;
+	private TooltipManager tooltipManager;
+	private InnerElementRepresentationDTO lastInspectedElement;
+
+	/**
+	 * Creates the user object structure tab inside the specified parent composite.
+	 *
+	 * @param parent the parent composite that hosts this tab
+	 */
+	public UserObjectStructureTab(Composite parent) {
+		root = new Composite(parent, SWT.NONE);
+		root.setLayout(new GridLayout(1, false));
+		// ================= HEADER =================
+		Composite header = new Composite(root, SWT.NONE);
+		header.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
+		header.setLayout(new GridLayout(1, false));
+		objectTypeLabel = new Label(header, SWT.NONE);
+		objectSizeLabel = new Label(header, SWT.NONE);
+		// ================= TABLE =================
+		Table table = new Table(root, SWT.BORDER | SWT.FULL_SELECTION | SWT.V_SCROLL | SWT.H_SCROLL);
+		table.setHeaderVisible(true);
+		table.setLinesVisible(true);
+		table.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+		viewer = new TableViewer(table);
+		viewer.setContentProvider(ArrayContentProvider.getInstance());
+		setupColumns();
+		setupTooltips(table);
+		setupHoverInspectionListener();
+	}
+
+	/**
+	 * Returns the root SWT control of this inspector tab.
+	 *
+	 * @return the root composite
+	 */
+	public Composite getControl() {
+		return root;
+	}
+	// ================= SHOW =================
+
+	/**
+	 * Displays the supplied user object page if it is a {@link UserObjectPageDTO}.
+	 * <p>
+	 * The object type, object identifier, and represented elements are updated
+	 * asynchronously on the SWT UI thread.
+	 * </p>
+	 *
+	 * @param abstractInspectionDTO the inspection page to display
+	 */
+	public void showPage(AbstractInspectionDTO abstractInspectionDTO) {
+		if (!(abstractInspectionDTO instanceof UserObjectPageDTO dto))
+			return;
+		List<InnerElementRepresentationDTO> entries = dto.getEntries() != null ? dto.getEntries() : List.of();
+		Display.getDefault().asyncExec(() -> {
+			if (root.isDisposed() || viewer.getTable().isDisposed())
+				return;
+			objectTypeLabel.setText("Type: " + safe(dto.getClassType()));
+			objectSizeLabel.setText("Object id : " + dto.getObjectId());
+			viewer.setInput(null);
+			viewer.setInput(entries);
+			viewer.refresh(true);
+			root.layout(true, true);
+		});
+	}
+
+	/**
+	 * Displays a popup containing detailed information about an object received
+	 * from the backend.
+	 * <p>
+	 * The popup is scheduled for display on the SWT UI thread.
+	 * </p>
+	 *
+	 * @param userInstanceDetailsDTO the DTO containing the object's detailed
+	 *                               information
+	 */
+	@Override
+	public void showFieldInfoPopupFromBackend(UserInstanceDetailsDTO userInstanceDetailsDTO) {
+		Display display = root.getDisplay();
+		display.asyncExec(() -> {
+			if (root.isDisposed())
+				return;
+			Point location = display.getCursorLocation();
+			if (tooltipManager != null) {
+				tooltipManager.showTooltipForUserObject(userInstanceDetailsDTO, location);
+			}
+		});
+	}
+
+	// =========================================================
+	// Columns
+	// =========================================================
+	private void setupColumns() {
+		// Name
+		createColumn("Name", 280, InnerElementRepresentationDTO::getElementName, e -> null);
+		// Value + Icons
+		TableViewerColumn valueColumn = createColumn("Value", 520,
+				dto -> dto.getValue() != null ? dto.getValue() : "null", this::getIcon);
+		valueColumn.setEditingSupport(new ValueEditingSupport(viewer));
+	}
+
+	private TableViewerColumn createColumn(String title, int width,
+			Function<InnerElementRepresentationDTO, String> textExtractor,
+			Function<InnerElementRepresentationDTO, Image> imageExtractor) {
+		TableViewerColumn column = new TableViewerColumn(viewer, SWT.NONE);
+		column.getColumn().setText(title);
+		column.getColumn().setWidth(width);
+		column.getColumn().setResizable(true);
+		column.setLabelProvider(new ColumnLabelProvider() {
+			@Override
+			public String getText(Object element) {
+				if (element instanceof InnerElementRepresentationDTO dto) {
+					String v = textExtractor.apply(dto);
+					return v != null ? v : "";
+				}
+				return "";
+			}
+
+			@Override
+			public Image getImage(Object element) {
+				if (!(element instanceof InnerElementRepresentationDTO dto))
+					return null;
+				return imageExtractor.apply(dto);
+			}
+		});
+		return column;
+	}
+
+	// =========================================================
+	// Icons (full set, matching the main tab)
+	// =========================================================
+	private Image getIcon(InnerElementRepresentationDTO dto) {
+		if (dto == null)
+			return null;
+		ValueCategory category = dto.getValueCategory();
+		// 1. Collections and maps
+		if (category == ValueCategory.COLLECTION || category == ValueCategory.MAP) {
+			return SimpleDebugerWindowsManager.instance().icons.get("lens").getFirst();
+		}
+		/// 2. User-defined objects (inspect)
+		if (category == ValueCategory.USER_OBJECT && dto.getValue() != null
+				&& !UiUtils.isStandartJavaType(dto.getTypeOrReturnType())) {
+			return SimpleDebugerWindowsManager.instance().icons.get("inspectIcon").getFirst();
+		}
+		// 3. Methods
+		if (dto.getElementType() == UniversalElementType.METHOD) {
+			return SimpleDebugerWindowsManager.instance().icons.get("method").getFirst();
+		}
+		// 4. Fields
+		if (dto.getElementType() == UniversalElementType.FIELD) {
+			if (dto.isStatic()) {
+				return SimpleDebugerWindowsManager.instance().icons.get("static_field").getFirst();
+			} else {
+				return SimpleDebugerWindowsManager.instance().icons.get("fieldIcon").getFirst();
+			}
+		}
+		return null;
+	}
+
+	// =========================================================
+	// Editing
+	// =========================================================
+	private boolean isEditable(InnerElementRepresentationDTO dto) {
+		return dto != null && dto.getTypeOrReturnType() != null
+				&& UiUtils.isStandartJavaType(dto.getTypeOrReturnType());
+	}
+
+	private class ValueEditingSupport extends EditingSupport {
+		private final TextCellEditor editor;
+
+		ValueEditingSupport(TableViewer viewer) {
+			super(viewer);
+			this.editor = new TextCellEditor(viewer.getTable());
+		}
+
+		@Override
+		protected CellEditor getCellEditor(Object element) {
+			return editor;
+		}
+
+		@Override
+		protected boolean canEdit(Object element) {
+			return element instanceof InnerElementRepresentationDTO dto && isEditable(dto);
+		}
+
+		@Override
+		protected Object getValue(Object element) {
+			return ((InnerElementRepresentationDTO) element).getValue();
+		}
+
+		@Override
+		protected void setValue(Object element, Object value) {
+			if (!(element instanceof InnerElementRepresentationDTO dto))
+				return;
+			if (value == null)
+				return;
+			String newValueStr = value.toString();
+			String type = dto.getAdditionalInfo() != null ? dto.getAdditionalInfo() : dto.getTypeOrReturnType();
+			Object converted = UiUtils.convertToType(newValueStr, type);
+			uiEventCollector.collectUiEvent(new UIEvent<>(SimpleDebuggerEventType.USER_CHANGED_FIELD,
+					new UserChangedFieldEventDTO(dto.getTag(), converted.toString())));
+			viewer.update(dto, null);
+		}
+	}
+
+	// =========================================================
+	// Tooltips + Hover + Click
+	// =========================================================
+	private void setupTooltips(Table table) {
+		tooltipManager = new TooltipManager(table, root);
+	}
+
+	private void setupHoverInspectionListener() {
+		Table table = viewer.getTable();
+		table.addListener(SWT.MouseMove, event -> {
+			TableItem item = table.getItem(new Point(event.x, event.y));
+			InnerElementRepresentationDTO dto = null;
+			if (item != null && item.getData() instanceof InnerElementRepresentationDTO dataDto) {
+				int colIndex = getColumnIndexAtPoint(table, event.x);
+				if (colIndex == 1) {
+					Image icon = getIcon(dataDto);
+					Image inspectIcon = SimpleDebugerWindowsManager.instance().icons.get("inspectIcon").getFirst();
+					Image lensIcon = SimpleDebugerWindowsManager.instance().icons.get("lens").getFirst();
+					if (icon == inspectIcon || icon == lensIcon) {
+						dto = dataDto;
+					}
+				}
+			}
+			if (!Objects.equals(dto, lastInspectedElement)) {
+				lastInspectedElement = dto;
+				if (tooltipManager != null)
+					tooltipManager.closePopup();
+				if (dto != null) {
+					Image icon = getIcon(dto);
+					Image inspectIcon = SimpleDebugerWindowsManager.instance().icons.get("inspectIcon").getFirst();
+					Image lensIcon = SimpleDebugerWindowsManager.instance().icons.get("lens").getFirst();
+					if (icon == inspectIcon) {
+						uiEventCollector.collectUiEvent(new UIEvent<>(
+								SimpleDebuggerEventType.USER_REQUESTED_ADDITIONAL_INFO_ABOUT_OBJECT_IN_INSPECTION_SEANCE,
+								dto));
+					} else if (icon == lensIcon) {
+						Point location = root.getDisplay().getCursorLocation();
+						tooltipManager.showTooltipForCollection(dto, location);
+					}
+				}
+			}
+		});
+	}
+
+	private int getColumnIndexAtPoint(Table table, int x) {
+		int offset = 0;
+		for (int i = 0; i < table.getColumnCount(); i++) {
+			offset += table.getColumn(i).getWidth();
+			if (x < offset)
+				return i;
+		}
+		return table.getColumnCount() - 1;
+	}
+
+	private String safe(String v) {
+		return v == null ? "" : v;
+	}
+}
