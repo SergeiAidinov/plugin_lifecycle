@@ -4,12 +4,11 @@
 ![Language](https://img.shields.io/badge/language-Java-orange)
 ![Platform](https://img.shields.io/badge/platform-Eclipse-blue)
 ![Version](https://img.shields.io/badge/version-2.0.0-blue)
-![Eclipse Marketplace](https://img.shields.io/badge/Eclipse%20Marketplace-planned-lightgrey)
+![Eclipse Marketplace](https://img.shields.io/badge/Eclipse%20Marketplace-available-brightgreen)
 
 ## Table of Contents
 
 - [Project Description](#project-description)
-- [Marketplace](#marketplace)
 - [Installation](#installation)
 - [Usage](#usage)
 - [Future Development](#future-development)
@@ -100,17 +99,51 @@ The plugin also provides access to the target application's console output durin
 
 ![Debug session console](screenshots/debug-session-console.png)
 
-## Marketplace
-
-Publication of **Simple Debugger** on the Eclipse Marketplace is planned.
-
-The Marketplace installation option will be available after publication.
-
 ## Installation
 
-**Simple Debugger 2.0.0** is distributed through an Eclipse P2 Update Site.
+**Simple Debugger 2.0.0** can be installed in two ways:
 
-### Installation Steps
+- Through the **Eclipse Marketplace**.
+- Through the **P2 Update Site**.
+
+Choose an installation method:
+
+- [Installation from Eclipse Marketplace](#installation-from-eclipse-marketplace)
+- [Installation from P2 Update Site](#installation-from-p2-update-site)
+
+### Installation from Eclipse Marketplace
+
+**1. Open Eclipse Marketplace**
+
+In Eclipse, open the **Help** menu and select **Eclipse Marketplace…**.
+
+![Open Eclipse Marketplace](screenshots/open-eclipse-marketplace.png)
+
+**2. Find Simple Debugger**
+
+Enter `Simple Debugger` in the search field and click **Go**.
+
+Find **Simple Debugger 2.0.0** in the search results and click **Install**.
+
+![Find Simple Debugger](screenshots/find-simple-debugger.png)
+
+**3. Trust the Installation Content**
+
+Eclipse displays a security prompt because the installation content is unsigned.
+
+Confirm the installation by clicking **Trust Selected**.
+
+![Trust Unsigned Content](screenshots/trust-unsigned-content-mp.png)
+
+**4. Restart Eclipse**
+
+Once the installation is complete, Eclipse prompts you to restart the IDE.
+
+Click **Restart Now** to apply the changes.
+
+![Restart Eclipse](screenshots/restart-eclipse-mp.png)
+
+### Installation from P2 Update Site
 
 **1. Open the Installation Wizard**
 
@@ -150,6 +183,7 @@ Once the installation is complete, Eclipse prompts you to restart the IDE.
 Click **Restart Now** to apply the changes.
 
 ![Restart Eclipse](screenshots/restart-eclipse.png)
+
 ## Future Development
 
 Further development of **Simple Debugger** will focus on adding more advanced debugging capabilities. Planned features include:
