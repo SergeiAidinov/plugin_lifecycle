@@ -50,10 +50,15 @@ logs/
 venv/
 env/doc/
 
-#JavaDoc
 # JavaDoc
 doc/
 /doc/
 /docs/*
 !/docs/2.0.0/
 !/docs/2.0.0/**
+
+# Eclipse Update Site artifacts
+!/simple_debugger_plugin_update_site/artifacts.jar
+!/simple_debugger_plugin_update_site/content.jar
+!/simple_debugger_plugin_update_site/features/*.jar
+!/simple_debugger_plugin_update_site/plugins/*.jar
