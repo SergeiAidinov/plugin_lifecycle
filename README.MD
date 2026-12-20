@@ -56,6 +56,8 @@ When launched, the plugin automatically sets a breakpoint at the first line of e
 
 The following screenshot shows the target application stopped at a breakpoint. The displayed information represents the state of the object whose method is currently being executed at that breakpoint.
 
+Brief contextual tooltips provide additional information when hovering the cursor over relevant interface elements.
+
 ![Class members at breakpoint](screenshots/class-members-at-breakpoint.png)
 
 ### 3. Inspect Objects
@@ -92,11 +94,7 @@ Loading large collections may take time. The plugin displays loading progress an
 
 ![Large map loading progress](screenshots/large-map-loading-progress.png)
 
-### 7. View Contextual Tooltips
-
-Brief contextual tooltips are displayed when the user hovers the cursor over relevant interface elements, providing additional information without cluttering the inspection views.
-
-### 8. Monitor the Debug Session
+### 7. Monitor the Debug Session
 
 The plugin also provides access to the target application's console output during debugging.
 
