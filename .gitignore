@@ -52,3 +52,5 @@ env/doc/
 
 #JavaDoc
 doc/
+/doc/
+/docs/
